@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aprende a organizar tus finanzas personales, simula tus inversiones en CDT y lee los mejores resúmenes económicos de Colombia en TuEduFin.">
+    <meta name="robots"  content="index, follow">
+    <title>TuEduFin - Educación Financiera, Noticias y Calculadoras</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome para íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles-v2.css">
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-MF9P45DT9S');
+    </script>
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
+</head>
+<body>
+    <!-- Background blobs -->
+    <div class="blob shape1"></div>
+    <div class="blob shape2"></div>
+    <div class="blob shape3"></div>
+
+    <!-- Navegación -->
+    <header class="glass-header">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">
+                <i class="fa-solid fa-chart-line"></i> TuEduFin
+            </a>
+            <nav class="nav-links" id="navMenu">
+                <!-- Cabecera del drawer (solo visible en móvil) -->
+                <div class="nav-drawer-header">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>TuEduFin</span>
+                </div>
+                <a href="index.html"><i class="fa-solid fa-house"></i> Inicio</a>
+                <a href="noticias.html"><i class="fa-solid fa-newspaper"></i> Noticias</a>
+                <a href="calculadoras.html"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
+                <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
+                <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
+                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+            </nav>
+            <!-- Botón hamburguesa -->
+            <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+    <!-- Overlay menú móvil -->
+    <div class="nav-overlay" id="navOverlay"></div>
+
+    <!-- ═══ TICKER DE INDICADORES ECONÓMICOS EN TIEMPO REAL ═══ -->
+    <div class="indicators-bar">
+        <div class="ind-label-fixed"><i class="fa-solid fa-signal"></i> EN VIVO</div>
+        <div id="indicators-ticker" class="ind-ticker">
+            <div class="ind-track">
+                <div class="ind-item"><span class="ind-icon">🇺🇸</span><span class="ind-label">TRM (Dólar):</span><span class="ind-value">Cargando...</span></div>
+                <div class="ind-item"><span class="ind-icon">₿</span><span class="ind-label">Bitcoin:</span><span class="ind-value">Cargando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero container">
+        <div class="hero-text glass-card">
+            <h1>Domina tus <span>Finanzas</span></h1>
+            <p>Mantente al día con lo último en economía, criptomonedas y aprende a gestionar tu dinero inteligentemente.</p>
+            <a href="#noticias" class="btn btn-primary">Ver Noticias</a>
+        </div>
+    </section>
+
+    <!-- Sección Especial para Adsense (Ejemplo de espacio) -->
+    <div class="promo-banner container glass-card promo-space">
+        <p>Espacio para Google AdSense Banner (728x90)</p>
+    </div>
+
+    <!-- Contenido Principal -->
+    <main class="container layout">
+        <!-- Columna Izquierda: Noticias y Resúmenes -->
+        <div class="main-content">
+            <!-- Noticias -->
+            <section id="noticias" class="section-block">
+                <h2><i class="fa-regular fa-newspaper"></i> Noticias de Actualidad</h2>
+                <div class="card-grid" id="news-container">
+                    <!-- Contenido generado por Firebase -->
+                </div>
+            </section>
+
+            <!-- Espacio AdSense en medio del contenido -->
+            <div class="promo-banner glass-card promo-space">
+                <p>Espacio para Google AdSense In-Feed</p>
+            </div>
+
+            <!-- Resúmenes -->
+            <section id="resumenes" class="section-block">
+                <h2><i class="fa-solid fa-book-open"></i> Resúmenes Académicos</h2>
+                <div class="card-grid" id="summaries-container">
+                    <!-- Contenido generado por Firebase -->
+                </div>
+            </section>
+            <!-- Guías Prácticas -->
+            <section id="guias" class="section-block">
+                <h2><i class="fa-solid fa-list-check"></i> Guías Prácticas</h2>
+                <div class="card-grid" id="guides-container">
+                </div>
+            </section>
+
+            <!-- Comparativas Financieras -->
+            <section id="comparativas" class="section-block">
+                <h2><i class="fa-solid fa-scale-balanced"></i> Comparativas Financieras</h2>
+                <div class="card-grid" id="comparisons-container">
+                </div>
+            </section>
+
+            <!-- Glosario -->
+            <section id="glosario" class="section-block">
+                <h2><i class="fa-solid fa-book"></i> Glosario Financiero</h2>
+                <div class="card-grid" id="glossary-container">
+                </div>
+            </section>
+        </div>
+
+        <!-- Columna Derecha: Tips / Sidebar -->
+        <aside class="sidebar">
+            <div class="sticky-sidebar">
+                <section id="tips" class="tips-section glass-card">
+                    <h2>
+                        <i class="fa-solid fa-lightbulb"></i> Tips Rápidos
+                        <span class="tips-live-badge">En Vivo</span>
+                    </h2>
+                    <div class="tips-container" id="tips-container">
+                        <!-- Contenido generado por Firebase -->
+                    </div>
+                </section>
+
+                <!-- Espacio AdSense Sidebar -->
+                <div class="promo-sidebar glass-card promo-space mt-4">
+                    <p>AdSense Sidebar (300x250 o 300x600)</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ═══ NEWSLETTER / CAPTURA DE SUSCRIPTORES ═══ -->
+    <section id="newsletter" class="container" style="margin-bottom: 3rem;">
+        <div class="newsletter-widget">
+            <div class="nl-left">
+                <div class="nl-icon-wrap"><i class="fa-solid fa-envelope-open-text"></i></div>
+                <div>
+                    <h2 class="nl-title">¿Quieres el mejor resumen financiero de la semana?</h2>
+                    <p class="nl-subtitle">Cada viernes te enviamos las noticias económicas más importantes, consejos de ahorro y alertas de mercado. <strong>Sin spam. Cancela cuando quieras.</strong></p>
+                </div>
+            </div>
+            <form class="newsletter-form nl-form" id="newsletter-form-home">
+                <div class="nl-input-wrap">
+                    <i class="fa-solid fa-envelope nl-input-icon"></i>
+                    <input type="email" class="newsletter-email nl-input"
+                           placeholder="tucorreo@ejemplo.com" required>
+                </div>
+                <button type="submit" class="newsletter-btn nl-btn">
+                    <i class="fa-solid fa-paper-plane"></i> Suscribirme Gratis
+                </button>
+                <p class="newsletter-status hidden"></p>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer con páginas legales -->
+    <footer class="glass-footer">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <h3>TuEduFin</h3>
+                <p>Haciendo la economía fácil para todos.</p>
+            </div>
+            <div class="footer-links">
+                <a href="privacidad.html">Política de Privacidad</a>
+                <a href="cookies.html">Política de Cookies</a>
+                <a href="contacto.html">Contacto</a>
+            </div>
+        </div>
+        <div class="container text-center copy">
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Firebase SDKs y Scripts -->
+    <script type="module" src="js/firebase-config.js"></script>
+    <script type="module" src="js/app.js"></script>
+    <script type="module">
+        import { initIndicators } from './js/indicadores.js';
+        import { initNewsletter }  from './js/newsletter.js';
+        document.addEventListener('DOMContentLoaded', () => {
+            initIndicators();
+            initNewsletter();
+        });
+    </script>
+    <!-- Menú móvil -->
+    <script>
+        (function () {
+            var toggle  = document.getElementById('navToggle');
+            var menu    = document.getElementById('navMenu');
+            var overlay = document.getElementById('navOverlay');
+
+            function closeMenu() {
+                toggle.classList.remove('open');
+                menu.classList.remove('open');
+                overlay.classList.remove('open');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+
+            function openMenu() {
+                toggle.classList.add('open');
+                menu.classList.add('open');
+                overlay.classList.add('open');
+                toggle.setAttribute('aria-expanded', 'true');
+            }
+
+            function isOpen() { return menu.classList.contains('open'); }
+
+            /* Funciona en touch Y click */
+            toggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                isOpen() ? closeMenu() : openMenu();
+            });
+
+            overlay.addEventListener('click', closeMenu);
+            overlay.addEventListener('touchend', function(e){
+                e.preventDefault();
+                closeMenu();
+            });
+
+            /* Forzar navegación programática para iOS/Android y evitar bloqueos */
+            menu.querySelectorAll('a').forEach(function (a) {
+                a.addEventListener('click', function (e) {
+                    e.preventDefault(); // Detener el clic natural abortable
+                    var targetUrl = this.href;
+                    closeMenu();
+                    
+                    // Pequeña pausa para que inicie la animación y luego redirigir a la fuerza
+                    setTimeout(function() {
+                        if (targetUrl.includes('#')) {
+                            // Si es un link ancla en la misma página, hacer scroll suave (o nativo)
+                            var id = targetUrl.split('#')[1];
+                            var targetSection = document.getElementById(id);
+                            if (targetSection) {
+                                targetSection.scrollIntoView({ behavior: 'smooth' });
+                            } else {
+                                window.location.href = targetUrl;
+                            }
+                        } else {
+                            window.location.href = targetUrl; // Redirección total
+                        }
+                    }, 50);
+                });
+            });
+        })();
+    </script>
+    <!-- Header scroll effect -->
+    <script>
+        (function(){
+            const header = document.querySelector('.glass-header');
+            window.addEventListener('scroll', () => {
+                header.classList.toggle('scrolled', window.scrollY > 10);
+            }, { passive: true });
+        })();
+    </script>
+</body>
+</html>

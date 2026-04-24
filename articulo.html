@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TuEduFin - Leyendo Artículo</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome para íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles-v2.css">
+    <!-- Quill snow css for viewing -->
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <!-- Estilos específicos para la lectura de artículo -->
+    <style>
+        .article-hero {
+            position: relative;
+            min-height: 400px;
+            height: auto;
+            background-size: 100% 100%, contain;
+            background-position: center, center;
+            background-repeat: no-repeat, no-repeat;
+            background-color: #0f172a;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: flex-end;
+            padding: 2rem;
+            padding-top: 3rem;
+            box-shadow: inset 0 -100px 100px rgba(15, 23, 42, 0.9);
+            box-sizing: border-box;
+        }
+
+        .article-hero h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.8);
+            line-height: 1.3;
+        }
+
+        @media (max-width: 768px) {
+            .article-hero {
+                min-height: 300px;
+                padding: 1.5rem;
+                padding-top: 3.5rem;
+            }
+            .article-hero h1 {
+                font-size: 1.7rem;
+                line-height: 1.3;
+                word-wrap: break-word;
+            }
+        }
+
+        .article-content {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            color: var(--text-muted);
+        }
+
+        .article-content h2, .article-content h3 {
+            color: var(--text-main);
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .article-content p {
+            margin-bottom: 1.5rem;
+        }
+
+        .skeleton-loader {
+            height: 20px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-MF9P45DT9S');
+    </script>
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
+</head>
+<body>
+    <!-- Background blobs -->
+    <div class="blob shape1"></div>
+    <div class="blob shape2" style="background: var(--primary-color);"></div>
+
+    <!-- Navegación -->
+    <header class="glass-header">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">
+                <i class="fa-solid fa-chart-line"></i> TuEduFin
+            </a>
+            <nav class="nav-links" id="navMenu">
+                <!-- Cabecera del drawer (solo visible en móvil) -->
+                <div class="nav-drawer-header">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>TuEduFin</span>
+                </div>
+                <a href="index.html"><i class="fa-solid fa-house"></i> Inicio</a>
+                <a href="noticias.html"><i class="fa-solid fa-newspaper"></i> Noticias</a>
+                <a href="calculadoras.html"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
+                <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
+                <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
+                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+            </nav>
+            <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+    <div class="nav-overlay" id="navOverlay"></div>
+
+    <!-- Ticker de Indicadores Económicos -->
+    <div class="indicators-bar">
+        <div class="ind-label-fixed"><i class="fa-solid fa-signal"></i> EN VIVO</div>
+        <div id="indicators-ticker" class="ind-ticker">
+            <div class="ind-track">
+                <div class="ind-item"><span class="ind-icon">🇺🇸</span><span class="ind-label">TRM:</span><span class="ind-value">Cargando...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container layout" style="margin-top: 3rem;">
+        
+        <!-- Contenido principal del Artículo -->
+        <article class="main-content glass-card" style="padding: 2rem;">
+            <!-- Renderizado dinámico aquí -->
+            <div id="article-container">
+                <!-- Skeleton Loading (Se muestra mientras carga Firebase) -->
+                <div class="skeleton-loader" style="height: 300px; border-radius: 12px; margin-bottom: 2rem;"></div>
+                <div class="skeleton-loader" style="width: 80%; height: 40px;"></div>
+                <div class="skeleton-loader" style="width: 40%; margin-bottom: 3rem;"></div>
+                <div class="skeleton-loader"></div>
+                <div class="skeleton-loader"></div>
+                <div class="skeleton-loader"></div>
+                <div class="skeleton-loader" style="width: 60%;"></div>
+            </div>
+            
+            <!-- AdSense in-article -->
+            <div class="promo-banner promo-space mt-4" style="border-radius: 8px;">
+                <p>Espacio AdSense In-Article</p>
+            </div>
+
+            <!-- ═══ WIDGET NEWSLETTER EN ARTÍCULO ═══ -->
+            <div class="newsletter-article-widget">
+                <div class="nl-art-icon"><i class="fa-solid fa-envelope-open-text"></i></div>
+                <h3>¿Te resultó útil este artículo?</h3>
+                <p>Recibe cada semana las noticias financieras más importantes de Colombia, directo en tu correo.</p>
+                <form class="newsletter-form" id="newsletter-form-article">
+                    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                        <div class="nl-input-wrap" style="flex:1; min-width:220px;">
+                            <i class="fa-solid fa-envelope nl-input-icon"></i>
+                            <input type="email" class="newsletter-email nl-input"
+                                   placeholder="tucorreo@ejemplo.com" required>
+                        </div>
+                        <button type="submit" class="newsletter-btn nl-btn">
+                            <i class="fa-solid fa-paper-plane"></i> Suscribirme Gratis
+                        </button>
+                    </div>
+                    <p class="newsletter-status hidden" style="margin-top:0.75rem;"></p>
+                </form>
+            </div>
+        </article>
+
+        <!-- Sidebar fijo -->
+        <aside class="sidebar">
+            <div class="sticky-sidebar">
+                <div class="glass-card" style="padding: 2rem; text-align: center;">
+                    <i class="fa-solid fa-bullhorn" style="font-size: 2rem; color: var(--accent-color); margin-bottom: 1rem;"></i>
+                    <h3>Comparte este Artículo</h3>
+                    <p class="text-muted" style="margin-bottom: 1rem;">Ayuda a que más personas entiendan de finanzas.</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center;">
+                        <a href="#" id="share-facebook" class="btn" style="background: #1877f2; opacity: 0.8; padding: 0.5rem 1rem;" target="_blank"><i class="fa-brands fa-facebook"></i></a>
+                        <a href="#" id="share-twitter" class="btn" style="background: #1da1f2; opacity: 0.8; padding: 0.5rem 1rem;" target="_blank"><i class="fa-brands fa-twitter"></i></a>
+                        <a href="#" id="share-whatsapp" class="btn" style="background: #25d366; opacity: 0.8; padding: 0.5rem 1rem;" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+                    </div>
+                </div>
+
+                <div class="promo-sidebar glass-card promo-space mt-4">
+                    <p>AdSense Sidebar (300x600)</p>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <footer class="glass-footer" style="margin-top: 2rem;">
+        <div class="container text-center copy">
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Firebase y Lógica -->
+    <script type="module" src="js/firebase-config.js"></script>
+    <script type="module" src="js/articulo.js"></script>
+    <script type="module">
+        import { initIndicators } from './js/indicadores.js';
+        import { initNewsletter }  from './js/newsletter.js';
+        document.addEventListener('DOMContentLoaded', () => {
+            initIndicators();
+            initNewsletter();
+        });
+    </script>
+    <script>
+        (function () {
+            var toggle  = document.getElementById('navToggle');
+            var menu    = document.getElementById('navMenu');
+            var overlay = document.getElementById('navOverlay');
+            function closeMenu() { toggle.classList.remove('open'); menu.classList.remove('open'); overlay.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); }
+            function openMenu()  { toggle.classList.add('open');    menu.classList.add('open');    overlay.classList.add('open');    toggle.setAttribute('aria-expanded','true'); }
+            toggle.addEventListener('click', function(e){ e.stopPropagation(); menu.classList.contains('open') ? closeMenu() : openMenu(); });
+            overlay.addEventListener('click', closeMenu);
+            overlay.addEventListener('touchend', function(e){ e.preventDefault(); closeMenu(); });
+            menu.querySelectorAll('a').forEach(function(a){ 
+                a.addEventListener('click', function(e) { 
+                    e.preventDefault(); 
+                    var targetUrl = this.href; 
+                    closeMenu(); 
+                    setTimeout(function() { window.location.href = targetUrl; }, 50); 
+                }); 
+            });
+        })();
+    </script>
+    <script>
+        (function(){
+            const header = document.querySelector('.glass-header');
+            window.addEventListener('scroll', () => {
+                header.classList.toggle('scrolled', window.scrollY > 10);
+            }, { passive: true });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculadoras financieras gratuitas: Regla 50/30/20 para presupuesto personal y Simulador de CDT e Interés Compuesto. Calcula tu ahorro en Colombia.">
+    <title>Calculadoras Financieras Gratuitas | TuEduFin</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles-v2.css">
+    <style>
+        /* ─── Calculadoras Page ─── */
+        .calc-hero {
+            text-align: center;
+            padding: 4rem 0 2.5rem;
+        }
+        .calc-hero h1 { font-size: 2.8rem; font-weight: 800; margin-bottom: 0.75rem; }
+        .calc-hero h1 span {
+            background: linear-gradient(to right, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .calc-hero p { color: var(--text-muted); max-width: 580px; margin: 0 auto; font-size: 1.05rem; }
+
+        /* Tab Switcher */
+        .calc-tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 5px;
+            width: fit-content;
+            margin: 2rem auto 2.5rem;
+        }
+        .calc-tab {
+            padding: 0.65rem 1.4rem;
+            border-radius: 9px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .calc-tab.active {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59,130,246,0.35);
+        }
+
+        /* Panel de calculadora */
+        .calc-panel { display: none; }
+        .calc-panel.active { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        @media (max-width: 768px) {
+            .calc-panel.active { grid-template-columns: 1fr; }
+            .calc-hero h1 { font-size: 2rem; }
+            .calc-tabs { flex-wrap: wrap; }
+        }
+
+        .calc-card { padding: 2rem; }
+
+        /* Inputs con rango */
+        .input-group { margin-bottom: 1.5rem; }
+        .input-group label {
+            display: flex; justify-content: space-between;
+            font-weight: 600; color: var(--text-muted);
+            margin-bottom: 0.5rem; font-size: 0.9rem;
+        }
+        .input-group label span { color: var(--text-main); font-size: 1rem; }
+
+        .range-slider {
+            width: 100%; -webkit-appearance: none; appearance: none;
+            height: 6px; border-radius: 3px;
+            background: linear-gradient(to right, var(--primary-color) var(--pct, 50%), rgba(255,255,255,0.1) var(--pct, 50%));
+            outline: none; cursor: pointer; margin-bottom: 0.4rem;
+        }
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 20px; height: 20px;
+            border-radius: 50%; background: var(--primary-color);
+            box-shadow: 0 0 8px rgba(59,130,246,0.5); cursor: pointer;
+        }
+
+        .number-input {
+            width: 100%; padding: 0.85rem 1rem;
+            background: rgba(15,23,42,0.5);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px; color: var(--text-main);
+            font-family: 'Outfit', sans-serif; font-size: 1.05rem;
+            transition: border-color 0.25s;
+        }
+        .number-input:focus { outline: none; border-color: var(--primary-color); }
+
+        /* Resultado 50/30/20 */
+        .budget-results { display: flex; flex-direction: column; gap: 1rem; }
+
+        .budget-result-item {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px; padding: 1.2rem 1.4rem;
+            transition: transform 0.2s;
+        }
+        .budget-result-item:hover { transform: translateX(4px); }
+
+        .budget-result-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 0.7rem;
+        }
+        .budget-result-label { font-weight: 700; font-size: 1rem; display: flex; gap: 0.5rem; align-items: center; }
+        .budget-result-amount { font-size: 1.3rem; font-weight: 800; }
+
+        .progress-bar-wrap {
+            height: 8px; background: rgba(255,255,255,0.08);
+            border-radius: 4px; overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%; border-radius: 4px;
+            transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+        }
+        .bar-needs  { background: linear-gradient(to right, #3b82f6, #60a5fa); }
+        .bar-wants  { background: linear-gradient(to right, #8b5cf6, #a78bfa); }
+        .bar-savings{ background: linear-gradient(to right, #10b981, #34d399); }
+
+        .budget-desc { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+        /* Resultado CDT */
+        .cdt-results { display: flex; flex-direction: column; gap: 1rem; }
+
+        .cdt-result-box {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px; padding: 1.2rem 1.4rem; text-align: center;
+        }
+        .cdt-result-box .label { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+        .cdt-result-box .value { font-size: 1.6rem; font-weight: 800; }
+        .cdt-result-box.highlight {
+            background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15));
+            border-color: rgba(59,130,246,0.4);
+        }
+        .cdt-result-box.highlight .value { font-size: 2rem; }
+
+        .cdt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+        /* Etiqueta de período */
+        .period-tabs {
+            display: flex; gap: 0.4rem; margin-bottom: 0.5rem;
+        }
+        .period-btn {
+            flex: 1; padding: 0.5rem; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: transparent; color: var(--text-muted);
+            font-family: 'Outfit', sans-serif; font-size: 0.85rem;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .period-btn.active {
+            background: rgba(59,130,246,0.2);
+            border-color: var(--primary-color); color: white;
+        }
+
+        /* CTA Calculadoras */
+        .calc-cta {
+            text-align: center; margin: 3rem 0;
+            padding: 2.5rem; border-radius: 16px;
+            background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(139,92,246,0.1));
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+        .calc-cta h3 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+        .calc-cta p { color: var(--text-muted); margin-bottom: 1.2rem; }
+    </style>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-MF9P45DT9S');
+    </script>
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="blob shape1"></div>
+    <div class="blob shape2"></div>
+    <div class="blob shape3"></div>
+
+    <!-- Header -->
+    <header class="glass-header">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">
+                <i class="fa-solid fa-chart-line"></i> TuEduFin
+            </a>
+            <nav class="nav-links" id="navMenu">
+                <!-- Cabecera del drawer (solo visible en móvil) -->
+                <div class="nav-drawer-header">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>TuEduFin</span>
+                </div>
+                <a href="index.html"><i class="fa-solid fa-house"></i> Inicio</a>
+                <a href="noticias.html"><i class="fa-solid fa-newspaper"></i> Noticias</a>
+                <a href="calculadoras.html" class="active"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
+                <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
+                <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
+                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+            </nav>
+            <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+    <div class="nav-overlay" id="navOverlay"></div>
+
+    <div class="container">
+        <!-- Hero -->
+        <div class="calc-hero">
+            <h1>Calculadoras <span>Financieras</span></h1>
+            <p>Herramientas interactivas gratuitas para planear tu presupuesto y simular el crecimiento de tus ahorros.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="calc-tabs">
+            <button class="calc-tab active" onclick="switchTab('budget')">
+                <i class="fa-solid fa-sliders"></i> Presupuesto 50/30/20
+            </button>
+            <button class="calc-tab" onclick="switchTab('cdt')">
+                <i class="fa-solid fa-chart-line"></i> Simulador CDT / Interés Compuesto
+            </button>
+        </div>
+
+        <!-- AdSense Banner -->
+        <div class="promo-banner glass-card promo-space" style="margin-bottom: 2rem;">
+            <p>Espacio para Google AdSense Banner (728x90)</p>
+        </div>
+
+        <!-- ─── PANEL 1: Presupuesto 50/30/20 ─── -->
+        <div id="panel-budget" class="calc-panel active">
+            <!-- Inputs -->
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom: 0.4rem;"><i class="fa-solid fa-wallet" style="color:#3b82f6;"></i> Tu Salario Mensual</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.8rem;">Ingresa tu ingreso neto (después de impuestos y descuentos).</p>
+
+                <div class="input-group">
+                    <label>Salario mensual neto <span id="salaryLabel">$2.500.000</span></label>
+                    <input type="range" class="range-slider" id="salarySlider"
+                           min="500000" max="20000000" step="100000" value="2500000"
+                           oninput="calcBudget()">
+                </div>
+
+                <div class="input-group">
+                    <label>O escribe el valor exacto:</label>
+                    <input type="number" class="number-input" id="salaryInput"
+                           placeholder="Ej: 2500000" value="2500000"
+                           oninput="calcBudgetFromInput()">
+                </div>
+
+                <div style="background:rgba(255,255,255,0.04); border-radius:10px; padding:1rem; margin-top:1rem;">
+                    <p style="font-size:0.85rem; color:var(--text-muted);">
+                        <i class="fa-solid fa-circle-info" style="color:#60a5fa;"></i>
+                        <strong style="color:var(--text-main);"> La Regla 50/30/20</strong> fue popularizada por la senadora Elizabeth Warren en su libro 
+                        "All Your Worth". Divide tus ingresos en tres categorías para alcanzar el equilibrio financiero.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Resultados -->
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-chart-pie" style="color:#8b5cf6;"></i> Tu Distribución</h2>
+                <div class="budget-results">
+                    <!-- Necesidades 50% -->
+                    <div class="budget-result-item">
+                        <div class="budget-result-header">
+                            <span class="budget-result-label"><i class="fa-solid fa-house" style="color:#60a5fa;"></i> Necesidades</span>
+                            <span class="budget-result-amount" id="needsAmount" style="color:#60a5fa;">$1.250.000</span>
+                        </div>
+                        <div class="progress-bar-wrap">
+                            <div class="progress-bar bar-needs" id="needsBar" style="width:50%;"></div>
+                        </div>
+                        <p class="budget-desc">50% · Arriendo, servicios, alimentación, transporte, salud.</p>
+                    </div>
+                    <!-- Deseos 30% -->
+                    <div class="budget-result-item">
+                        <div class="budget-result-header">
+                            <span class="budget-result-label"><i class="fa-solid fa-star" style="color:#a78bfa;"></i> Deseos</span>
+                            <span class="budget-result-amount" id="wantsAmount" style="color:#a78bfa;">$750.000</span>
+                        </div>
+                        <div class="progress-bar-wrap">
+                            <div class="progress-bar bar-wants" id="wantsBar" style="width:30%;"></div>
+                        </div>
+                        <p class="budget-desc">30% · Entretenimiento, ropa, restaurantes, suscripciones.</p>
+                    </div>
+                    <!-- Ahorro 20% -->
+                    <div class="budget-result-item">
+                        <div class="budget-result-header">
+                            <span class="budget-result-label"><i class="fa-solid fa-piggy-bank" style="color:#34d399;"></i> Ahorro / Inversión</span>
+                            <span class="budget-result-amount" id="savingsAmount" style="color:#34d399;">$500.000</span>
+                        </div>
+                        <div class="progress-bar-wrap">
+                            <div class="progress-bar bar-savings" id="savingsBar" style="width:20%;"></div>
+                        </div>
+                        <p class="budget-desc">20% · Fondo de emergencia, CDT, acciones, pensión voluntaria.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── PANEL 2: Simulador CDT / Interés Compuesto ─── -->
+        <div id="panel-cdt" class="calc-panel">
+            <!-- Inputs -->
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-building-columns" style="color:#10b981;"></i> Parámetros de Inversión</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.8rem;">Simula cuánto crecerá tu dinero en un CDT o con interés compuesto.</p>
+
+                <div class="input-group">
+                    <label>Capital inicial <span id="capitalLabel">$5.000.000</span></label>
+                    <input type="range" class="range-slider" id="capitalSlider"
+                           min="100000" max="100000000" step="100000" value="5000000"
+                           oninput="calcCDT()">
+                </div>
+
+                <div class="input-group">
+                    <label>Tasa de interés anual E.A. <span id="rateLabel">9.5%</span></label>
+                    <input type="range" class="range-slider" id="rateSlider"
+                           min="1" max="25" step="0.1" value="9.5"
+                           oninput="calcCDT()">
+                    <p style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;">
+                        Referencia: CDT promedio en Colombia ≈ 9–12% E.A. · Acciones ≈ 8–15% anual histórico.
+                    </p>
+                </div>
+
+                <div class="input-group">
+                    <label>Período de inversión</label>
+                    <div class="period-tabs">
+                        <button class="period-btn" onclick="setPeriod(1)">1 año</button>
+                        <button class="period-btn active" onclick="setPeriod(5)">5 años</button>
+                        <button class="period-btn" onclick="setPeriod(10)">10 años</button>
+                        <button class="period-btn" onclick="setPeriod(20)">20 años</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>O ingresa años exactos <span id="yearsLabel">5 años</span></label>
+                    <input type="range" class="range-slider" id="yearsSlider"
+                           min="1" max="30" step="1" value="5"
+                           oninput="calcCDT()">
+                </div>
+
+                <div class="input-group">
+                    <label>Aporte mensual adicional <span id="extraLabel">$100.000</span></label>
+                    <input type="range" class="range-slider" id="extraSlider"
+                           min="0" max="5000000" step="50000" value="100000"
+                           oninput="calcCDT()">
+                </div>
+            </div>
+
+            <!-- Resultados CDT -->
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-sack-dollar" style="color:#10b981;"></i> Proyección</h2>
+                <div class="cdt-results">
+                    <div class="cdt-result-box highlight">
+                        <div class="label">💰 Valor Final Total</div>
+                        <div class="value" id="cdtTotal" style="color:#34d399;">$7.693.118</div>
+                    </div>
+                    <div class="cdt-grid">
+                        <div class="cdt-result-box">
+                            <div class="label">Capital inicial</div>
+                            <div class="value" id="cdtCapital" style="font-size:1.2rem; color:#60a5fa;">$5.000.000</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Aportes adicionales</div>
+                            <div class="value" id="cdtExtra" style="font-size:1.2rem; color:#a78bfa;">$6.000.000</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Ganancia en intereses</div>
+                            <div class="value" id="cdtInterest" style="font-size:1.2rem; color:#34d399;">$2.693.118</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Rentabilidad total</div>
+                            <div class="value" id="cdtROI" style="font-size:1.2rem; color:#fbbf24;">+24.5%</div>
+                        </div>
+                    </div>
+                    <div style="background:rgba(16,185,129,0.07); border:1px solid rgba(16,185,129,0.2); border-radius:10px; padding:1rem;">
+                        <p style="font-size:0.82rem; color:var(--text-muted);">
+                            <i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24;"></i>
+                            Esta es una <strong style="color:var(--text-main);">simulación aproximada</strong> con capitalización anual 
+                            y aportes constantes. El rendimiento real puede variar. No es asesoría financiera.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CTA Newsletter -->
+        <div class="calc-cta">
+            <h3>¿Te fue útil esta calculadora?</h3>
+            <p>Recibe cada semana el mejor resumen financiero de Colombia, directamente en tu correo.</p>
+            <a href="index.html#newsletter" class="btn btn-primary">
+                <i class="fa-solid fa-envelope"></i> Suscribirse Gratis
+            </a>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="glass-footer">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <h3>TuEduFin</h3>
+                <p>Haciendo la economía fácil para todos.</p>
+            </div>
+            <div class="footer-links">
+                <a href="privacidad.html">Política de Privacidad</a>
+                <a href="cookies.html">Política de Cookies</a>
+                <a href="contacto.html">Contacto</a>
+            </div>
+        </div>
+        <div class="container text-center copy">
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script>
+    // ─── FORMATEO ─────────────────────────────────────────
+    const cop = v => '$' + Math.round(v).toLocaleString('es-CO');
+    const pct = v => v.toFixed(1) + '%';
+
+    function updateSliderFill(slider) {
+        const min = +slider.min, max = +slider.max, val = +slider.value;
+        const p = ((val - min) / (max - min) * 100).toFixed(1);
+        slider.style.setProperty('--pct', p + '%');
+    }
+
+    // ─── TABS ────────────────────────────────────────────
+    function switchTab(tab) {
+        document.querySelectorAll('.calc-tab').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='budget')||(i===1&&tab==='cdt')));
+        document.getElementById('panel-budget').classList.toggle('active', tab === 'budget');
+        document.getElementById('panel-cdt').classList.toggle('active', tab === 'cdt');
+    }
+
+    // ─── CALCULADORA 50/30/20 ─────────────────────────────
+    function calcBudget() {
+        const slider = document.getElementById('salarySlider');
+        const salary = +slider.value;
+        updateSliderFill(slider);
+        document.getElementById('salaryLabel').textContent = cop(salary);
+        document.getElementById('salaryInput').value = salary;
+        renderBudget(salary);
+    }
+
+    function calcBudgetFromInput() {
+        const salary = +document.getElementById('salaryInput').value || 0;
+        const slider = document.getElementById('salarySlider');
+        slider.value = Math.min(Math.max(salary, +slider.min), +slider.max);
+        updateSliderFill(slider);
+        document.getElementById('salaryLabel').textContent = cop(salary);
+        renderBudget(salary);
+    }
+
+    function renderBudget(salary) {
+        const needs    = salary * 0.50;
+        const wants    = salary * 0.30;
+        const savings  = salary * 0.20;
+        document.getElementById('needsAmount').textContent   = cop(needs);
+        document.getElementById('wantsAmount').textContent   = cop(wants);
+        document.getElementById('savingsAmount').textContent = cop(savings);
+        // Barras animadas
+        document.getElementById('needsBar').style.width   = '50%';
+        document.getElementById('wantsBar').style.width   = '30%';
+        document.getElementById('savingsBar').style.width = '20%';
+    }
+
+    // ─── SIMULADOR CDT / INTERÉS COMPUESTO ────────────────
+    let cdtYears = 5;
+
+    function setPeriod(y) {
+        cdtYears = y;
+        document.getElementById('yearsSlider').value = y;
+        document.getElementById('yearsLabel').textContent = y + ' años';
+        updateSliderFill(document.getElementById('yearsSlider'));
+        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        calcCDT();
+    }
+
+    function calcCDT() {
+        const capSlider   = document.getElementById('capitalSlider');
+        const rateSlider  = document.getElementById('rateSlider');
+        const yearsSlider = document.getElementById('yearsSlider');
+        const extraSlider = document.getElementById('extraSlider');
+
+        updateSliderFill(capSlider);
+        updateSliderFill(rateSlider);
+        updateSliderFill(yearsSlider);
+        updateSliderFill(extraSlider);
+
+        const capital = +capSlider.value;
+        const rate    = +rateSlider.value / 100;   // E.A.
+        const years   = +yearsSlider.value;
+        const monthly = +extraSlider.value;
+
+        cdtYears = years;
+        document.getElementById('capitalLabel').textContent = cop(capital);
+        document.getElementById('rateLabel').textContent    = pct(+rateSlider.value);
+        document.getElementById('yearsLabel').textContent   = years + ' año' + (years!==1?'s':'');
+        document.getElementById('extraLabel').textContent   = cop(monthly);
+
+        // Interés compuesto anual + aportes mensuales (tasa mensual equivalente)
+        const n = years * 12; // meses totales
+        const rm = Math.pow(1 + rate, 1/12) - 1; // tasa mensual equivalente
+        const futureCapital = capital * Math.pow(1 + rate, years);
+        const futureExtra   = monthly === 0 ? 0 : monthly * ((Math.pow(1 + rm, n) - 1) / rm);
+        const total         = futureCapital + futureExtra;
+        const extraInvested = monthly * n;
+        const interest      = total - capital - extraInvested;
+        const roi           = ((total - capital) / capital * 100);
+
+        document.getElementById('cdtTotal').textContent    = cop(total);
+        document.getElementById('cdtCapital').textContent  = cop(capital);
+        document.getElementById('cdtExtra').textContent    = cop(extraInvested);
+        document.getElementById('cdtInterest').textContent = cop(interest);
+        document.getElementById('cdtROI').textContent      = '+' + roi.toFixed(1) + '%';
+    }
+
+    // ─── INIT ─────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        // Init sliders fill
+        ['salarySlider','capitalSlider','rateSlider','yearsSlider','extraSlider'].forEach(id => {
+            const s = document.getElementById(id);
+            if (s) updateSliderFill(s);
+        });
+        calcBudget();
+        calcCDT();
+    });
+    </script>
+    <!-- Menú móvil -->
+    <script>
+        (function () {
+            var toggle  = document.getElementById('navToggle');
+            var menu    = document.getElementById('navMenu');
+            var overlay = document.getElementById('navOverlay');
+            if (!toggle) return;
+            function closeMenu() { toggle.classList.remove('open'); menu.classList.remove('open'); overlay.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); }
+            function openMenu()  { toggle.classList.add('open');    menu.classList.add('open');    overlay.classList.add('open');    toggle.setAttribute('aria-expanded','true'); }
+            toggle.addEventListener('click', function(e){ e.stopPropagation(); menu.classList.contains('open') ? closeMenu() : openMenu(); });
+            overlay.addEventListener('click', closeMenu);
+            overlay.addEventListener('touchend', function(e){ e.preventDefault(); closeMenu(); });
+            menu.querySelectorAll('a').forEach(function(a){ 
+                a.addEventListener('click', function(e) { 
+                    e.preventDefault(); 
+                    var targetUrl = this.href; 
+                    closeMenu(); 
+                    setTimeout(function() { window.location.href = targetUrl; }, 50); 
+                }); 
+            });
+        })();
+    </script>
+    <script>
+        (function(){
+            const header = document.querySelector('.glass-header');
+            window.addEventListener('scroll', () => {
+                header.classList.toggle('scrolled', window.scrollY > 10);
+            }, { passive: true });
+        })();
+    </script>
+</body>
+</html>

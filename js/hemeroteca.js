@@ -1,0 +1,151 @@
+/**
+ * hemeroteca.js — Archivo/Hemeroteca de Noticias
+ * 
+ * REGLA DE ORO: Nunca se borran artículos.
+ * Esta página muestra TODAS las noticias de Firestore en orden
+ * cronológico inverso, de 10 en 10, con un botón "Cargar más".
+ * 
+ * Las noticias viejas que ya no aparecen en la portada (index.html)
+ * siguen vivas aquí, generando tráfico SEO y clics en AdSense.
+ */
+
+import { db } from './firebase-config.js';
+import {
+    collection, getDocs, getCountFromServer,
+    query, orderBy, limit, startAfter
+} from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+const ARTICULOS_POR_PAGINA = 10;
+
+const archiveContainer = document.getElementById('archive-container');
+const btnCargarMas     = document.getElementById('btnCargarMas');
+const endMessage       = document.getElementById('endMessage');
+const totalCountEl     = document.getElementById('totalCount');
+
+let ultimoDocumento = null;   // Cursor de paginación de Firestore
+let cargando        = false;
+let totalArticulos  = 0;
+let cargados        = 0;
+
+// ─── Inicialización ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+    await obtenerTotal();
+    await cargarLote();
+});
+
+// ─── 1. Contar total de artículos para la stat-pill ──────────────
+async function obtenerTotal() {
+    try {
+        const snap = await getCountFromServer(collection(db, 'noticias'));
+        totalArticulos = snap.data().count;
+        totalCountEl.textContent = totalArticulos;
+    } catch {
+        totalCountEl.textContent = '—';
+    }
+}
+
+// ─── 2. Cargar un lote de noticias (paginación con cursor) ────────
+async function cargarLote() {
+    if (cargando) return;
+    cargando = true;
+
+    // Estado visual del botón
+    btnCargarMas.classList.add('loading');
+    btnCargarMas.disabled = true;
+
+    try {
+        // Primera carga: limpiar skeletons
+        if (!ultimoDocumento) {
+            archiveContainer.innerHTML = '';
+        }
+
+        // Construir query con cursor
+        let q;
+        if (ultimoDocumento) {
+            q = query(
+                collection(db, 'noticias'),
+                orderBy('createdAt', 'desc'),
+                startAfter(ultimoDocumento),
+                limit(ARTICULOS_POR_PAGINA)
+            );
+        } else {
+            q = query(
+                collection(db, 'noticias'),
+                orderBy('createdAt', 'desc'),
+                limit(ARTICULOS_POR_PAGINA)
+            );
+        }
+
+        const snapshot = await getDocs(q);
+
+        // Sin resultados en el primer lote = base de datos vacía
+        if (snapshot.empty && cargados === 0) {
+            archiveContainer.innerHTML = `
+                <div class="empty-state" style="grid-column: 1 / -1;">
+                    <i class="fa-regular fa-newspaper"></i>
+                    <p>Aún no hay noticias publicadas. ¡Sé el primero en publicar desde el panel de admin!</p>
+                </div>`;
+            btnCargarMas.style.display = 'none';
+            return;
+        }
+
+        // Renderizar tarjetas con animación escalonada
+        snapshot.forEach((doc, i) => {
+            const data = doc.data();
+            const id   = doc.id;
+
+            // Formatear fecha si existe
+            let fechaStr = '';
+            if (data.createdAt && data.createdAt.toDate) {
+                const fecha = data.createdAt.toDate();
+                fechaStr = fecha.toLocaleDateString('es-CO', {
+                    day: '2-digit', month: 'long', year: 'numeric'
+                });
+            }
+
+            const cardHTML = `
+                <article class="glass-card archive-card" style="animation-delay: ${i * 0.05}s">
+                    <div class="card-img" style="background-image: url('${
+                        data.imageUrl || 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400'
+                    }');"></div>
+                    <div class="card-body">
+                        <span class="badge">${data.badge || 'Actualidad'}</span>
+                        ${fechaStr ? `<p class="article-date"><i class="fa-regular fa-calendar"></i> ${fechaStr}</p>` : ''}
+                        <h3>${data.title}</h3>
+                        <p>${data.excerpt || data.metaDesc || ''}</p>
+                        <a href="articulo.html?id=${id}&type=noticias" class="read-more">
+                            Leer artículo <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </article>
+            `;
+            archiveContainer.innerHTML += cardHTML;
+        });
+
+        // Actualizar cursor para la siguiente página
+        ultimoDocumento = snapshot.docs[snapshot.docs.length - 1];
+        cargados += snapshot.size;
+
+        // ¿Hay más artículos?
+        const hayMas = cargados < totalArticulos && snapshot.size === ARTICULOS_POR_PAGINA;
+
+        if (!hayMas) {
+            endMessage.style.display = 'block';
+            btnCargarMas.style.display = 'none';
+        }
+
+    } catch (error) {
+        console.error('Error al cargar archivo de noticias:', error);
+        archiveContainer.innerHTML += `
+            <p style="color: rgba(255,100,100,0.8); grid-column: 1/-1; padding: 1rem 0;">
+                Error al conectar con la base de datos. Recarga la página.
+            </p>`;
+    } finally {
+        cargando = false;
+        btnCargarMas.classList.remove('loading');
+        btnCargarMas.disabled = false;
+    }
+}
+
+// ─── 3. Evento del botón "Cargar más" ─────────────────────────────
+btnCargarMas.addEventListener('click', cargarLote);

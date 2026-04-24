@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. REGLAS PARA TUS ARTÍCULOS (Solo lectura pública)
+    // Permite que los visitantes lean tus textos en la web, pero evita que los borren o editen.
+    match /noticias/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    match /comparativas/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    match /guias/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    match /tips/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    match /glosario/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    match /resumenes/{document=**} { allow read: if true; allow write: if request.auth != null; }
+
+    // 2. REGLAS PARA FORMULARIOS Y CORREOS (Solo creación pública)
+    // Permite que la gente se suscriba y dispare el correo, pero bloquea que alguien pueda descargar tu lista de contactos.
+    match /mail/{document=**} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
+    match /suscriptores/{document} {
+      allow create: if true;
+      allow get: if true;
+      allow list, delete: if request.auth != null;
+      allow update: if request.auth != null || 
+                    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']) && 
+                     request.resource.data.active == false);
+    }
+    match /mensajes_contacto/{document=**} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
+    match /plantillas_boletin/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+
+    // 3. REGLA MAESTRA DE SEGURIDAD
+    // Si alguien intenta acceder a una ruta que no existe o no está declarada arriba, se le bloquea automáticamente.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,164 @@
+import { db } from './firebase-config.js';
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+document.addEventListener('DOMContentLoaded', () => {
+    cargarArticulo();
+});
+
+async function cargarArticulo() {
+    const container = document.getElementById('article-container');
+    
+    // Obtener parámetros de la URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get('id');
+    const type = urlParams.get('type'); // 'noticias' o 'resumenes'
+
+    if (!id || !type) {
+        container.innerHTML = `
+            <div style="text-align:center; padding: 4rem;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem; color: #ef4444; margin-bottom:1rem;"></i>
+                <h2>Artículo no encontrado</h2>
+                <p class="text-muted">No se proporcionó un identificador válido.</p>
+                <a href="index.html" class="btn btn-primary mt-4">Regresar</a>
+            </div>
+        `;
+        return;
+    }
+
+    try {
+        // Consultar el documento específico en Firestore
+        const docRef = doc(db, type, id);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            
+            // Construir el contenido dependiendo del tipo de documento
+            let contentFormatted = '';
+
+            const formatText = (text) => {
+                if (!text) return '';
+                if (text.includes('<p>') || text.includes('<br>')) return text;
+                let formatted = text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+                return `<p>${formatted}</p>`;
+            };
+
+            if (type === 'noticias' || type === 'resumenes') {
+                contentFormatted = formatText(data.contenido || '');
+                
+                if (type === 'resumenes' && data.bibliografia) {
+                    contentFormatted += `<h3 style="margin-top: 2rem; color: var(--primary-color);">Bibliografía y Fuentes</h3>
+                                         <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 8px;">
+                                             ${formatText(data.bibliografia)}
+                                         </div>`;
+                }
+
+            } else if (type === 'guias') {
+                contentFormatted = `
+                    <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem; border-left: 4px solid var(--accent-color);">
+                        <p style="margin-bottom: 0.5rem;"><strong><i class="fa-solid fa-chart-line"></i> Nivel de dificultad:</strong> ${data.nivel || 'N/A'}</p>
+                        <p style="margin-bottom: 0.5rem;"><strong><i class="fa-solid fa-clock"></i> Tiempo estimado (min):</strong> ${data.tiempo || 'N/A'}</p>
+                        <p style="margin-bottom: 0;"><strong><i class="fa-solid fa-screwdriver-wrench"></i> Herramienta recomendada:</strong> ${data.herramienta || 'N/A'}</p>
+                    </div>
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Pasos a seguir</h3>
+                    <div>${formatText(data.pasos)}</div>
+                `;
+
+            } else if (type === 'comparativas') {
+                contentFormatted = `
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border-top: 4px solid var(--primary-color);">
+                            <h3 style="color: var(--primary-color); text-align: center;">${data.entidadA || 'Opción A'}</h3>
+                            <div style="margin-top: 1rem;">${formatText(data.ventajasA)}</div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border-top: 4px solid var(--secondary-color);">
+                            <h3 style="color: var(--secondary-color); text-align: center;">${data.entidadB || 'Opción B'}</h3>
+                            <div style="margin-top: 1rem;">${formatText(data.ventajasB)}</div>
+                        </div>
+                    </div>
+                    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; padding: 1.5rem; border-radius: 12px; margin-top: 2rem;">
+                        <h3 style="color: #10b981; margin-bottom: 1rem;"><i class="fa-solid fa-gavel"></i> Veredicto Final</h3>
+                        <div>${formatText(data.veredicto)}</div>
+                    </div>
+                `;
+
+            } else if (type === 'glosario') {
+                contentFormatted = `
+                    <h2 style="color: var(--primary-color); margin-bottom: 1.5rem;">¿Qué es ${data.termino || data.title}?</h2>
+                    <div style="font-size: 1.15rem; line-height: 1.7; margin-bottom: 2rem;">
+                        ${formatText(data.definicion)}
+                    </div>
+                    
+                    <h3 style="margin-top: 2rem; color: var(--secondary-color); margin-bottom: 1rem;"><i class="fa-solid fa-lightbulb"></i> Ejemplo práctico</h3>
+                    <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-left: 4px solid var(--secondary-color); border-radius: 0 12px 12px 0;">
+                        ${formatText(data.ejemplo)}
+                    </div>
+                `;
+            }
+
+            // Formatear Fecha
+            let fechaTexto = "Fecha desconocida";
+            if (data.createdAt) {
+                const dateObj = data.createdAt.toDate();
+                fechaTexto = dateObj.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+            }
+
+            const bgImage = data.imageUrl || 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1200';
+
+            // Armar el HTML
+            const articleHTML = `
+                <div class="article-hero" style="background-image: linear-gradient(to top, rgba(15,23,42,1) 0%, rgba(15,23,42,0) 100%), url('${bgImage}');">
+                    <div style="position: relative; z-index: 2;">
+                        <span class="badge" style="margin-bottom: 1rem; display:inline-block;">${data.badge || 'Contenido'}</span>
+                        <h1>${data.title}</h1>
+                        <p style="color: #94a3b8;"><i class="fa-regular fa-calendar"></i> Publicado el ${fechaTexto}</p>
+                    </div>
+                </div>
+
+                <div class="article-content">
+                    <p class="text-muted" style="font-size:1.3rem; margin-bottom: 2rem; padding-left: 1rem; border-left: 4px solid var(--primary-color);">
+                        <em>${data.excerpt}</em>
+                    </p>
+                    <div class="article-body-content ql-editor" style="padding: 0;">
+                        ${contentFormatted}
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = articleHTML;
+            document.title = `${data.title} - TuEduFin`; // Cambiar título de la pestaña para mejorar el SEO
+            
+            // Configurar botones de compartir
+            const shareUrl = encodeURIComponent(window.location.href);
+            const shareTitle = encodeURIComponent(data.title);
+            
+            const btnFacebook = document.getElementById('share-facebook');
+            if (btnFacebook) {
+                btnFacebook.href = `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`;
+            }
+            
+            const btnTwitter = document.getElementById('share-twitter');
+            if (btnTwitter) {
+                btnTwitter.href = `https://twitter.com/intent/tweet?text=${shareTitle}&url=${shareUrl}`;
+            }
+            
+            const btnWhatsapp = document.getElementById('share-whatsapp');
+            if (btnWhatsapp) {
+                btnWhatsapp.href = `https://api.whatsapp.com/send?text=${shareTitle}%20-%20${shareUrl}`;
+            }
+            
+        } else {
+            // El documento no existe
+            container.innerHTML = `
+                <div style="text-align:center; padding: 4rem;">
+                    <i class="fa-solid fa-ghost" style="font-size: 3rem; color: #cbd5e1; margin-bottom:1rem;"></i>
+                    <h2>No existe</h2>
+                    <p class="text-muted">El artículo que buscas ha sido eliminado o la URL es incorrecta.</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error("Error obteniendo documento:", error);
+        container.innerHTML = `<p style="color:#ef4444;">Ocurrió un error al cargar la información.</p>`;
+    }
+}
