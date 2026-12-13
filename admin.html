@@ -279,9 +279,9 @@
                 </p>
             </div>
 
-            <!-- Paso 1: Buscar por ID -->
-            <div class="form-group edit-search-row" style="display: flex; gap: 1rem; align-items: flex-end;">
-                <div style="flex: 1;">
+            <!-- Paso 1: Seleccionar colección y buscar o elegir artículo -->
+            <div class="form-group edit-search-row" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 180px;">
                     <label for="editCollection">Colección</label>
                     <select id="editCollection" class="glass-input">
                         <option value="noticias">📰 Noticias</option>
@@ -291,19 +291,40 @@
                         <option value="glosario">📖 Glosario</option>
                     </select>
                 </div>
-                <div style="flex: 2;">
-                    <label for="editDocId">ID del Documento Firestore</label>
-                    <input type="text" id="editDocId" class="glass-input" placeholder="Pega el ID de Firestore aquí (ej: aB3kLmN...)">
+                <div style="flex: 2; min-width: 220px;">
+                    <label for="editFilterInput">Filtrar artículos por título</label>
+                    <input type="text" id="editFilterInput" class="glass-input" placeholder="Escribe para filtrar la lista...">
                 </div>
                 <div>
-                    <button type="button" id="btnBuscarDoc" class="btn btn-primary">
-                        <i class="fa-solid fa-magnifying-glass"></i> Buscar
+                    <button type="button" id="btnReloadArticles" class="btn" style="background: rgba(255,255,255,0.1);">
+                        <i class="fa-solid fa-rotate"></i> Actualizar Lista
                     </button>
                 </div>
             </div>
+
+            <!-- Lista visual de artículos de la colección seleccionada -->
+            <div id="editArticlesList" style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 320px; overflow-y: auto; margin-bottom: 1.5rem; padding-right: 4px;">
+                <p class="text-muted">Selecciona una colección para ver tus artículos.</p>
+            </div>
+
+            <!-- Búsqueda manual por ID (opcional) -->
+            <details style="margin-bottom: 1rem;">
+                <summary class="text-muted" style="cursor: pointer; font-size: 0.9rem;">Buscar manualmente por ID de Firestore</summary>
+                <div class="form-group edit-search-row" style="display: flex; gap: 1rem; align-items: flex-end; margin-top: 0.75rem;">
+                    <div style="flex: 2;">
+                        <label for="editDocId">ID del Documento Firestore</label>
+                        <input type="text" id="editDocId" class="glass-input" placeholder="Pega el ID de Firestore aquí (ej: aB3kLmN...)">
+                    </div>
+                    <div>
+                        <button type="button" id="btnBuscarDoc" class="btn btn-primary">
+                            <i class="fa-solid fa-magnifying-glass"></i> Buscar
+                        </button>
+                    </div>
+                </div>
+            </details>
             <p id="editSearchStatus" class="status-msg hidden"></p>
 
-            <!-- Paso 2: Formulario de edición (oculto hasta buscar) -->
+            <!-- Paso 2: Formulario de edición (oculto hasta seleccionar o buscar) -->
             <div id="editFormWrapper" class="hidden" style="margin-top: 2rem;">
                 <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.2); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.5rem;">
                     <p style="color: #a78bfa; font-size: 0.9rem;">
@@ -319,6 +340,11 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="editBadge">Etiqueta / Categoría (Badge)</label>
+                    <input type="text" id="editBadge" class="glass-input" placeholder="Ej: Actualidad, Ahorro, Cripto">
+                </div>
+
+                <div class="form-group">
                     <label for="editExcerpt">Meta-Descripción SEO / Extracto</label>
                     <textarea id="editExcerpt" class="glass-input" rows="2" maxlength="160"></textarea>
                 </div>
@@ -330,8 +356,72 @@
                     <small class="text-muted">Si seleccionas una imagen, se subirá a Cloudinary y reemplazará la portada actual (máx. 5 MB).</small>
                 </div>
 
+                <!-- Campos extra: Resúmenes -->
+                <div id="editResumenExtra" class="hidden">
+                    <div class="form-group">
+                        <label for="editResumenBiblio">Bibliografía y Fuentes</label>
+                        <textarea id="editResumenBiblio" class="glass-input" rows="3" placeholder="Fuentes, autores o libros de referencia..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Campos extra: Guías -->
+                <div id="editGuiaExtra" class="hidden">
+                    <div class="form-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
+                        <div class="form-group">
+                            <label for="editGuiaNivel">Nivel de Dificultad</label>
+                            <select id="editGuiaNivel" class="glass-input">
+                                <option value="Principiante">Principiante</option>
+                                <option value="Intermedio">Intermedio</option>
+                                <option value="Avanzado">Avanzado</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="editGuiaTiempo">Tiempo Estimado (min)</label>
+                            <input type="number" id="editGuiaTiempo" class="glass-input" placeholder="Ej: 15">
+                        </div>
+                        <div class="form-group">
+                            <label for="editGuiaHerramienta">Herramienta Recomendada</label>
+                            <input type="text" id="editGuiaHerramienta" class="glass-input" placeholder="Ej: Excel, App...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campos extra: Comparativas -->
+                <div id="editCompExtra" class="hidden">
+                    <div class="form-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                        <div class="form-group">
+                            <label for="editCompEntidadA">Entidad A</label>
+                            <input type="text" id="editCompEntidadA" class="glass-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="editCompEntidadB">Entidad B</label>
+                            <input type="text" id="editCompEntidadB" class="glass-input">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editCompVentajasA">Ventajas / Detalles Entidad A</label>
+                        <textarea id="editCompVentajasA" class="glass-input" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editCompVentajasB">Ventajas / Detalles Entidad B</label>
+                        <textarea id="editCompVentajasB" class="glass-input" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <!-- Campos extra: Glosario -->
+                <div id="editGlosExtra" class="hidden">
+                    <div class="form-group">
+                        <label for="editGlosTermino">Término Financiero</label>
+                        <input type="text" id="editGlosTermino" class="glass-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="editGlosEjemplo">Ejemplo Práctico</label>
+                        <textarea id="editGlosEjemplo" class="glass-input" rows="3"></textarea>
+                    </div>
+                </div>
+
                 <div class="form-group">
-                    <label for="editContenido">Contenido Principal (actualizar con datos nuevos)</label>
+                    <label id="editContenidoLabel" for="editContenido">Contenido Principal (actualizar con datos nuevos)</label>
                     <div id="editContenidoEditor" class="glass-input"></div>
                     <input type="hidden" id="editContenido">
                 </div>

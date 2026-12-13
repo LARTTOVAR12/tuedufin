@@ -83,6 +83,38 @@ const typeFieldWrappers = {
 // Escuchar cambios de estado (si el admin ya está logueado o no)
 let noticiaQuill, editQuill;
 
+function attachCloudinaryImageHandler(quillInstance) {
+    const toolbar = quillInstance.getModule('toolbar');
+    if (!toolbar) return;
+
+    toolbar.addHandler('image', () => {
+        const input = document.createElement('input');
+        input.setAttribute('type', 'file');
+        input.setAttribute('accept', 'image/*');
+        input.click();
+
+        input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+
+            const range = quillInstance.getSelection(true);
+            const insertAt = range ? range.index : quillInstance.getLength();
+            quillInstance.insertText(insertAt, ' [Subiendo imagen a Cloudinary...] ', { italic: true });
+
+            try {
+                const url = await uploadImageToCloudinary(file);
+                quillInstance.deleteText(insertAt, ' [Subiendo imagen a Cloudinary...] '.length);
+                quillInstance.insertEmbed(insertAt, 'image', url, 'user');
+                quillInstance.setSelection(insertAt + 1);
+            } catch (err) {
+                quillInstance.deleteText(insertAt, ' [Subiendo imagen a Cloudinary...] '.length);
+                console.error('Error subiendo imagen en Quill:', err);
+                alert(`No se pudo subir la imagen a Cloudinary: ${err.message}`);
+            }
+        };
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const quillOptions = {
         theme: 'snow',
@@ -109,6 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
     
     if(document.getElementById('noticiaCuerpoEditor')) {
         noticiaQuill = new Quill('#noticiaCuerpoEditor', quillOptions);
+        attachCloudinaryImageHandler(noticiaQuill);
         noticiaQuill.on('text-change', function() {
             document.getElementById('noticiaCuerpo').value = noticiaQuill.root.innerHTML;
         });
@@ -116,6 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if(document.getElementById('editContenidoEditor')) {
         editQuill = new Quill('#editContenidoEditor', quillOptions);
+        attachCloudinaryImageHandler(editQuill);
         editQuill.on('text-change', function() {
             document.getElementById('editContenido').value = editQuill.root.innerHTML;
         });
@@ -134,6 +168,7 @@ onAuthStateChanged(auth, (user) => {
         
         cargarMensajes();
         cargarSuscriptores();
+        if (typeof cargarListaArticulos === 'function') cargarListaArticulos();
         if (typeof cargarPlantillas === 'function') cargarPlantillas();
     } else {
         // No hay usuario
@@ -343,24 +378,150 @@ const btnBuscarDoc  = document.getElementById('btnBuscarDoc');
 const btnGuardarEdit = document.getElementById('btnGuardarEdit');
 const btnCancelarEdit = document.getElementById('btnCancelarEdit');
 const editSaveStatus  = document.getElementById('editSaveStatus');
+const editCollectionEl = document.getElementById('editCollection');
+const editFilterInput = document.getElementById('editFilterInput');
+const btnReloadArticles = document.getElementById('btnReloadArticles');
+const editArticlesList = document.getElementById('editArticlesList');
 
 let editTargetDocRef = null; // Referencia al documento que se está editando
 let editTargetCollection = null; // Colección del documento en edición
+let cachedEditArticles = []; // Caché local para filtrar sin leer Firestore de nuevo
 
-// Buscar documento por ID de Firestore
-btnBuscarDoc.addEventListener('click', async () => {
-    const coleccion = document.getElementById('editCollection').value;
-    const docId     = document.getElementById('editDocId').value.trim();
+function getImageStatusBadge(imageUrl) {
+    const url = imageUrl || '';
+    if (url.includes('res.cloudinary.com')) {
+        return '<span style="font-size:0.75rem; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3);">✅ Cloudinary</span>';
+    }
+    if (url.includes('firebasestorage.googleapis.com')) {
+        return '<span style="font-size:0.75rem; padding:2px 8px; border-radius:999px; background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.3);">⚠️ Storage (402)</span>';
+    }
+    if (url) {
+        return '<span style="font-size:0.75rem; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.3);">🌐 Externa</span>';
+    }
+    return '<span style="font-size:0.75rem; padding:2px 8px; border-radius:999px; background:rgba(148,163,184,0.15); color:#94a3b8;">Sin portada</span>';
+}
 
+function renderListaArticulos(filtro = '') {
+    if (!editArticlesList) return;
+    const term = filtro.trim().toLowerCase();
+    const filtrados = term
+        ? cachedEditArticles.filter(a => (a.title || '').toLowerCase().includes(term) || a.id.toLowerCase().includes(term))
+        : cachedEditArticles;
+
+    if (!filtrados.length) {
+        editArticlesList.innerHTML = '<p class="text-muted">No se encontraron artículos en esta colección.</p>';
+        return;
+    }
+
+    let html = '';
+    for (const art of filtrados) {
+        const fecha = art.createdAt && art.createdAt.toDate
+            ? art.createdAt.toDate().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+            : 'Sin fecha';
+        const idSafe = escapeHtml(art.id);
+        const titleSafe = escapeHtml(art.title || '(Sin título)');
+        const colSafe = escapeHtml(art.collection);
+
+        html += `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px; padding:0.75rem 1rem;">
+                <div style="flex:1; min-width:220px;">
+                    <div style="font-weight:600; color:var(--text-main); font-size:0.95rem;">${titleSafe}</div>
+                    <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-top:4px; font-size:0.78rem; color:var(--text-muted);">
+                        <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(fecha)}</span>
+                        ${getImageStatusBadge(art.imageUrl)}
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <a href="articulos/${encodeURIComponent(art.id)}.html" target="_blank" rel="noopener" class="btn" style="padding:0.4rem 0.7rem; font-size:0.82rem; background:rgba(255,255,255,0.08); text-decoration:none;">
+                        <i class="fa-solid fa-up-right-from-square"></i> Ver
+                    </a>
+                    <button type="button" class="btn btn-primary btn-edit-item" data-col="${colSafe}" data-id="${idSafe}" style="padding:0.4rem 0.85rem; font-size:0.82rem;">
+                        <i class="fa-solid fa-pen"></i> Editar
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    editArticlesList.innerHTML = html;
+
+    editArticlesList.querySelectorAll('.btn-edit-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const col = btn.dataset.col;
+            const id = btn.dataset.id;
+            document.getElementById('editDocId').value = id;
+            cargarDocumentoParaEditar(col, id);
+        });
+    });
+}
+
+async function cargarListaArticulos() {
+    if (!editArticlesList || !editCollectionEl) return;
+    const coleccion = editCollectionEl.value;
+    editArticlesList.innerHTML = '<p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> Cargando artículos...</p>';
+
+    try {
+        const q = query(collection(db, coleccion), orderBy('createdAt', 'desc'));
+        const snapshot = await getDocs(q);
+        cachedEditArticles = snapshot.docs.map(d => ({
+            id: d.id,
+            collection: coleccion,
+            ...d.data()
+        }));
+        renderListaArticulos(editFilterInput?.value || '');
+    } catch (err) {
+        console.error('Error cargando lista de artículos:', err);
+        editArticlesList.innerHTML = '<p class="error-msg">Error al cargar la lista de artículos.</p>';
+    }
+}
+
+editCollectionEl?.addEventListener('change', () => {
+    resetEditForm();
+    if (editFilterInput) editFilterInput.value = '';
+    cargarListaArticulos();
+});
+
+editFilterInput?.addEventListener('input', (e) => {
+    renderListaArticulos(e.target.value);
+});
+
+btnReloadArticles?.addEventListener('click', cargarListaArticulos);
+
+function toggleEditExtraFields(coleccion) {
+    document.getElementById('editResumenExtra')?.classList.add('hidden');
+    document.getElementById('editGuiaExtra')?.classList.add('hidden');
+    document.getElementById('editCompExtra')?.classList.add('hidden');
+    document.getElementById('editGlosExtra')?.classList.add('hidden');
+
+    const labelEl = document.getElementById('editContenidoLabel');
+    if (coleccion === 'resumenes') {
+        document.getElementById('editResumenExtra')?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Desarrollo del Resumen';
+    } else if (coleccion === 'guias') {
+        document.getElementById('editGuiaExtra')?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Pasos a Seguir';
+    } else if (coleccion === 'comparativas') {
+        document.getElementById('editCompExtra')?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Veredicto Final';
+    } else if (coleccion === 'glosario') {
+        document.getElementById('editGlosExtra')?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Definición';
+    } else {
+        if (labelEl) labelEl.textContent = 'Contenido Principal (actualizar con datos nuevos)';
+    }
+}
+
+async function cargarDocumentoParaEditar(coleccion, docId) {
     if (!docId) {
         mostrarEditStatus(editSearchStatus, '⚠️ Ingresa un ID de documento válido.', 'error-msg');
         return;
     }
 
-    btnBuscarDoc.disabled = true;
-    btnBuscarDoc.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    if (btnBuscarDoc) {
+        btnBuscarDoc.disabled = true;
+        btnBuscarDoc.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    }
     editFormWrapper.classList.add('hidden');
-    mostrarEditStatus(editSearchStatus, 'Buscando en Firestore...', 'status-loading');
+    mostrarEditStatus(editSearchStatus, 'Cargando documento desde Firestore...', 'status-loading');
 
     try {
         const docRef  = doc(db, coleccion, docId);
@@ -371,11 +532,29 @@ btnBuscarDoc.addEventListener('click', async () => {
             return;
         }
 
-        // Rellenar formulario con datos actuales
         const data = docSnap.data();
         document.getElementById('editTitle').value    = data.title || '';
+        document.getElementById('editBadge').value    = data.badge || data.tags || '';
         document.getElementById('editExcerpt').value  = data.metaDesc || data.excerpt || '';
-        
+
+        toggleEditExtraFields(coleccion);
+
+        if (coleccion === 'resumenes') {
+            document.getElementById('editResumenBiblio').value = data.bibliografia || '';
+        } else if (coleccion === 'guias') {
+            document.getElementById('editGuiaNivel').value = data.nivel || 'Principiante';
+            document.getElementById('editGuiaTiempo').value = data.tiempo || '';
+            document.getElementById('editGuiaHerramienta').value = data.herramienta || '';
+        } else if (coleccion === 'comparativas') {
+            document.getElementById('editCompEntidadA').value = data.entidadA || '';
+            document.getElementById('editCompEntidadB').value = data.entidadB || '';
+            document.getElementById('editCompVentajasA').value = data.ventajasA || '';
+            document.getElementById('editCompVentajasB').value = data.ventajasB || '';
+        } else if (coleccion === 'glosario') {
+            document.getElementById('editGlosTermino').value = data.termino || '';
+            document.getElementById('editGlosEjemplo').value = data.ejemplo || '';
+        }
+
         const contentStr =
             coleccion === 'guias' ? (data.pasos || '') :
             coleccion === 'glosario' ? (data.definicion || '') :
@@ -385,7 +564,7 @@ btnBuscarDoc.addEventListener('click', async () => {
         if (editQuill) {
             editQuill.root.innerHTML = contentStr;
         }
-        
+
         editingDocIdEl.textContent = docId;
         editTargetDocRef = docRef;
         editTargetCollection = coleccion;
@@ -411,15 +590,25 @@ btnBuscarDoc.addEventListener('click', async () => {
         }
 
         editFormWrapper.classList.remove('hidden');
-        mostrarEditStatus(editSearchStatus, '✅ Documento encontrado. Edita los campos y guarda.', 'status-success');
+        mostrarEditStatus(editSearchStatus, '✅ Documento cargado. Edita los campos y guarda.', 'status-success');
+        editFormWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     } catch (err) {
         console.error('Error buscando documento:', err);
         mostrarEditStatus(editSearchStatus, 'Error al buscar en Firestore. Verifica el ID.', 'error-msg');
     } finally {
-        btnBuscarDoc.disabled = false;
-        btnBuscarDoc.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Buscar';
+        if (btnBuscarDoc) {
+            btnBuscarDoc.disabled = false;
+            btnBuscarDoc.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Buscar';
+        }
     }
+}
+
+// Buscar documento por ID de Firestore
+btnBuscarDoc?.addEventListener('click', () => {
+    const coleccion = document.getElementById('editCollection').value;
+    const docId     = document.getElementById('editDocId').value.trim();
+    cargarDocumentoParaEditar(coleccion, docId);
 });
 
 // Guardar cambios (actualizar con fecha de hoy para SEO Evergreen)
@@ -434,20 +623,35 @@ btnGuardarEdit.addEventListener('click', async () => {
     }
 
     const contenidoEditado = document.getElementById('editContenido').value;
+    const badgeVal = document.getElementById('editBadge')?.value.trim() || '';
     const nuevosDatos = {
         title:     document.getElementById('editTitle').value,
+        badge:     badgeVal,
+        tags:      badgeVal,
         metaDesc:  document.getElementById('editExcerpt').value,
         excerpt:   document.getElementById('editExcerpt').value,
         updatedAt: serverTimestamp()  // ⭐ Fecha de hoy → Google premia el contenido actualizado
     };
 
-    // Guardar en el campo correcto según el tipo de colección
-    if (editTargetCollection === 'guias') {
+    // Guardar en los campos correctos según el tipo de colección
+    if (editTargetCollection === 'resumenes') {
+        nuevosDatos.contenido = contenidoEditado;
+        nuevosDatos.bibliografia = document.getElementById('editResumenBiblio').value;
+    } else if (editTargetCollection === 'guias') {
         nuevosDatos.pasos = contenidoEditado;
-    } else if (editTargetCollection === 'glosario') {
-        nuevosDatos.definicion = contenidoEditado;
+        nuevosDatos.nivel = document.getElementById('editGuiaNivel').value;
+        nuevosDatos.tiempo = document.getElementById('editGuiaTiempo').value;
+        nuevosDatos.herramienta = document.getElementById('editGuiaHerramienta').value;
     } else if (editTargetCollection === 'comparativas') {
         nuevosDatos.veredicto = contenidoEditado;
+        nuevosDatos.entidadA = document.getElementById('editCompEntidadA').value;
+        nuevosDatos.entidadB = document.getElementById('editCompEntidadB').value;
+        nuevosDatos.ventajasA = document.getElementById('editCompVentajasA').value;
+        nuevosDatos.ventajasB = document.getElementById('editCompVentajasB').value;
+    } else if (editTargetCollection === 'glosario') {
+        nuevosDatos.definicion = contenidoEditado;
+        nuevosDatos.termino = document.getElementById('editGlosTermino').value;
+        nuevosDatos.ejemplo = document.getElementById('editGlosEjemplo').value;
     } else {
         nuevosDatos.contenido = contenidoEditado;
     }
@@ -462,7 +666,8 @@ btnGuardarEdit.addEventListener('click', async () => {
 
         await updateDoc(editTargetDocRef, nuevosDatos);
         mostrarEditStatus(editSaveStatus, '✅ ¡Contenido actualizado con éxito! Google indexará la nueva versión pronto.', 'status-success');
-        setTimeout(() => resetEditForm(), 5000);
+        cargarListaArticulos();
+        setTimeout(() => resetEditForm(), 3000);
     } catch (err) {
         console.error('Error actualizando:', err);
         mostrarEditStatus(editSaveStatus, `❌ Error al guardar: ${err.message || 'Intenta de nuevo.'}`, 'error-msg');
