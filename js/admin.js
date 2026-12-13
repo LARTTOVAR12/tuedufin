@@ -390,6 +390,26 @@ btnBuscarDoc.addEventListener('click', async () => {
         editTargetDocRef = docRef;
         editTargetCollection = coleccion;
 
+        const editImageInput = document.getElementById('editImage');
+        const editCurrentImageInfo = document.getElementById('editCurrentImageInfo');
+        if (editImageInput) editImageInput.value = '';
+        if (editCurrentImageInfo) {
+            const currentImg = data.imageUrl || '';
+            if (currentImg.includes('firebasestorage.googleapis.com')) {
+                editCurrentImageInfo.textContent = '⚠️ Portada actual en Firebase Storage (bloqueada/402). Sube una nueva imagen aquí para migrarla a Cloudinary.';
+                editCurrentImageInfo.style.color = '#f59e0b';
+            } else if (currentImg.includes('res.cloudinary.com')) {
+                editCurrentImageInfo.textContent = '✅ Portada actual alojada en Cloudinary.';
+                editCurrentImageInfo.style.color = '#34d399';
+            } else if (currentImg) {
+                editCurrentImageInfo.textContent = 'ℹ️ Portada actual externa (URL configurada).';
+                editCurrentImageInfo.style.color = '';
+            } else {
+                editCurrentImageInfo.textContent = 'ℹ️ Sin portada personalizada (usando imagen por defecto).';
+                editCurrentImageInfo.style.color = '';
+            }
+        }
+
         editFormWrapper.classList.remove('hidden');
         mostrarEditStatus(editSearchStatus, '✅ Documento encontrado. Edita los campos y guarda.', 'status-success');
 
@@ -433,12 +453,19 @@ btnGuardarEdit.addEventListener('click', async () => {
     }
 
     try {
+        const editImageFile = document.getElementById('editImage')?.files?.[0];
+        if (editImageFile) {
+            mostrarEditStatus(editSaveStatus, 'Subiendo nueva imagen a Cloudinary...', 'status-loading');
+            nuevosDatos.imageUrl = await uploadImageToCloudinary(editImageFile);
+            mostrarEditStatus(editSaveStatus, 'Guardando cambios en Firestore...', 'status-loading');
+        }
+
         await updateDoc(editTargetDocRef, nuevosDatos);
         mostrarEditStatus(editSaveStatus, '✅ ¡Contenido actualizado con éxito! Google indexará la nueva versión pronto.', 'status-success');
         setTimeout(() => resetEditForm(), 5000);
     } catch (err) {
         console.error('Error actualizando:', err);
-        mostrarEditStatus(editSaveStatus, '❌ Error al guardar. Intenta de nuevo.', 'error-msg');
+        mostrarEditStatus(editSaveStatus, `❌ Error al guardar: ${err.message || 'Intenta de nuevo.'}`, 'error-msg');
     } finally {
         btnGuardarEdit.disabled = false;
     }
@@ -453,6 +480,10 @@ function resetEditForm() {
     editSaveStatus.classList.add('hidden');
     document.getElementById('editDocId').value = '';
     document.getElementById('editContenido').value = '';
+    const editImageInput = document.getElementById('editImage');
+    if (editImageInput) editImageInput.value = '';
+    const editCurrentImageInfo = document.getElementById('editCurrentImageInfo');
+    if (editCurrentImageInfo) editCurrentImageInfo.textContent = '';
     if (editQuill) editQuill.root.innerHTML = '';
     editTargetDocRef = null;
     editTargetCollection = null;

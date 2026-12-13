@@ -31,7 +31,10 @@ function escapeHtml(str) {
 function sanitizeImageUrl(url) {
     if (typeof url !== 'string') return DEFAULT_IMG;
     const trimmed = url.trim();
-    return /^https?:\/\//i.test(trimmed) ? trimmed.replace(/["'()<>]/g, '') : DEFAULT_IMG;
+    if (!/^https?:\/\//i.test(trimmed) || trimmed.includes('firebasestorage.googleapis.com')) {
+        return DEFAULT_IMG;
+    }
+    return trimmed.replace(/["'()<>]/g, '');
 }
 
 const archiveContainer = document.getElementById('archive-container');
