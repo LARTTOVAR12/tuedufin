@@ -121,6 +121,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function cargarArticulo() {
     const container = document.getElementById('article-container');
+    if (!container) return;
+
+    // Si la página ya fue pre-renderizada estáticamente (SSG), solo activamos controles y relacionados
+    if (container.dataset.prerendered === 'true') {
+        initFontSizeControls();
+        syncBookmarkButtons();
+        const preId = container.dataset.articleId;
+        const preType = container.dataset.articleType;
+        if (preId && preType) {
+            cargarRelacionados(preType, preId);
+        }
+        return;
+    }
 
     // Soporta tanto URLs limpias (/articulos/ID.html) como query params (?id=ID&type=noticias)
     const urlParams = new URLSearchParams(window.location.search);

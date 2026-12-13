@@ -9,6 +9,7 @@
       "**/*.md",
       "functions/**",
       "generate-sitemap.js",
+      "build-articles.js",
       "firestore.rules",
       "firestore.indexes.json",
       "storage.rules",

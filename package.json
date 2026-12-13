@@ -2,6 +2,8 @@
   "name": "proyecto-edufin",
   "private": true,
   "scripts": {
+    "build": "node build-articles.js",
+    "deploy": "node build-articles.js && firebase deploy --only hosting",
     "sitemap": "node generate-sitemap.js"
   }
 }
