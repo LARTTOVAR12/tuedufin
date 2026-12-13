@@ -19,19 +19,28 @@ function sanitizeImageUrl(url) {
     return /^https?:\/\//i.test(trimmed) ? trimmed.replace(/["'()<>]/g, '') : DEFAULT_IMG;
 }
 
+const COLECCIONES = ['noticias', 'resumenes', 'guias', 'comparativas', 'glosario'];
+
 document.addEventListener('DOMContentLoaded', () => {
     cargarArticulo();
 });
 
 async function cargarArticulo() {
     const container = document.getElementById('article-container');
-    
-    // Obtener parámetros de la URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const id = urlParams.get('id');
-    const type = urlParams.get('type'); // 'noticias' o 'resumenes'
 
-    if (!id || !type) {
+    // Soporta tanto URLs limpias (/articulos/ID.html) como query params (?id=ID&type=noticias)
+    const urlParams = new URLSearchParams(window.location.search);
+    let id = urlParams.get('id');
+    let type = urlParams.get('type');
+
+    if (!id) {
+        const pathMatch = window.location.pathname.match(/\/articulos\/([^/.]+)(?:\.html)?$/);
+        if (pathMatch) {
+            id = decodeURIComponent(pathMatch[1]);
+        }
+    }
+
+    if (!id) {
         container.innerHTML = `
             <div style="text-align:center; padding: 4rem;">
                 <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem; color: #ef4444; margin-bottom:1rem;"></i>
@@ -44,11 +53,25 @@ async function cargarArticulo() {
     }
 
     try {
-        // Consultar el documento específico en Firestore
-        const docRef = doc(db, type, id);
-        const docSnap = await getDoc(docRef);
+        let docSnap = null;
 
-        if (docSnap.exists()) {
+        if (type && COLECCIONES.includes(type)) {
+            docSnap = await getDoc(doc(db, type, id));
+        } else {
+            // Buscar en las 5 colecciones en paralelo para URLs /articulos/ID.html
+            const snaps = await Promise.all(
+                COLECCIONES.map(col => getDoc(doc(db, col, id)))
+            );
+            for (let i = 0; i < snaps.length; i++) {
+                if (snaps[i].exists()) {
+                    docSnap = snaps[i];
+                    type = COLECCIONES[i];
+                    break;
+                }
+            }
+        }
+
+        if (docSnap && docSnap.exists()) {
             const data = docSnap.data();
             
             // Construir el contenido dependiendo del tipo de documento

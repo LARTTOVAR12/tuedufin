@@ -1,8 +1,42 @@
-import { db, storage } from './firebase-config.js';
+import { db, CLOUDINARY_CONFIG } from './firebase-config.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import { collection, addDoc, getDoc, doc, updateDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
-import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-storage.js";
 const auth = getAuth();
+
+async function uploadImageToCloudinary(file) {
+    if (!file.type || !file.type.startsWith('image/')) {
+        throw new Error('El archivo seleccionado no es una imagen válida.');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        throw new Error('La imagen supera el límite de 5 MB.');
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
+    if (CLOUDINARY_CONFIG.folder) {
+        formData.append('folder', CLOUDINARY_CONFIG.folder);
+    }
+
+    const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`,
+        {
+            method: 'POST',
+            body: formData
+        }
+    );
+
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Cloudinary error (${response.status}): ${errText}`);
+    }
+
+    const result = await response.json();
+    if (!result.secure_url) {
+        throw new Error('Cloudinary no devolvió una URL válida.');
+    }
+    return result.secure_url;
+}
 
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -213,17 +247,14 @@ contentForm.addEventListener('submit', async (e) => {
         data.badge = badgeValue;
         data.tags = badgeValue;
         
-        // Manejar subida de imagen
+        // Manejar subida de imagen vía Cloudinary
         const imageFile = document.getElementById('postImage').files[0];
         if (imageFile) {
             try {
-                publishStatus.textContent = "Subiendo imagen a la nube...";
-                const storageRef = ref(storage, `images/${Date.now()}_${imageFile.name}`);
-                const snapshot = await uploadBytes(storageRef, imageFile);
-                const downloadUrl = await getDownloadURL(snapshot.ref);
-                data.imageUrl = downloadUrl;
+                publishStatus.textContent = "Subiendo imagen a Cloudinary...";
+                data.imageUrl = await uploadImageToCloudinary(imageFile);
             } catch (err) {
-                console.error("Error al subir imagen:", err);
+                console.error("Error al subir imagen a Cloudinary:", err);
                 publishStatus.textContent = "Error subiendo la imagen, usando default...";
                 data.imageUrl = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400';
             }

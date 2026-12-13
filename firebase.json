@@ -18,7 +18,7 @@
     "rewrites": [
       {
         "source": "/articulos/**",
-        "function": "renderArticle"
+        "destination": "/articulo.html"
       }
     ]
   },
