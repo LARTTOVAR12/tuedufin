@@ -1,0 +1,7 @@
+{
+  "name": "proyecto-edufin",
+  "private": true,
+  "scripts": {
+    "sitemap": "node generate-sitemap.js"
+  }
+}

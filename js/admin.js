@@ -4,6 +4,16 @@ import { collection, addDoc, getDoc, doc, updateDoc, serverTimestamp, getDocs, q
 import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-storage.js";
 const auth = getAuth();
 
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // Referencias a los elementos del DOM
 const loginSection = document.getElementById('loginSection');
 const dashboardSection = document.getElementById('dashboardSection');
@@ -83,6 +93,7 @@ onAuthStateChanged(auth, (user) => {
         // Usuario logueado
         loginSection.classList.add('hidden');
         dashboardSection.classList.remove('hidden');
+        document.getElementById('editSection')?.classList.remove('hidden');
         document.getElementById('mensajesSection')?.classList.remove('hidden');
         document.getElementById('suscripcionesSection')?.classList.remove('hidden');
         btnLogout.classList.remove('hidden');
@@ -94,6 +105,10 @@ onAuthStateChanged(auth, (user) => {
         // No hay usuario
         loginSection.classList.remove('hidden');
         dashboardSection.classList.add('hidden');
+        document.getElementById('editSection')?.classList.add('hidden');
+        if (typeof resetEditForm === 'function' && document.getElementById('editFormWrapper')) {
+            resetEditForm();
+        }
         document.getElementById('mensajesSection')?.classList.add('hidden');
         document.getElementById('suscripcionesSection')?.classList.add('hidden');
         btnLogout.classList.add('hidden');
@@ -192,9 +207,11 @@ contentForm.addEventListener('submit', async (e) => {
     };
 
     if (type !== 'tips') {
+        const badgeValue = document.getElementById('postBadge').value || '';
         data.slug = document.getElementById('postSlug').value || '';
         data.metaDesc = document.getElementById('postMeta').value || '';
-        data.tags = document.getElementById('postBadge').value || '';
+        data.badge = badgeValue;
+        data.tags = badgeValue;
         
         // Manejar subida de imagen
         const imageFile = document.getElementById('postImage').files[0];
@@ -297,16 +314,7 @@ const btnCancelarEdit = document.getElementById('btnCancelarEdit');
 const editSaveStatus  = document.getElementById('editSaveStatus');
 
 let editTargetDocRef = null; // Referencia al documento que se está editando
-
-// Mostrar sección de edición cuando el admin inicia sesión
-onAuthStateChanged(getAuth(), (user) => {
-    if (user) {
-        editSection.classList.remove('hidden');
-    } else {
-        editSection.classList.add('hidden');
-        resetEditForm();
-    }
-});
+let editTargetCollection = null; // Colección del documento en edición
 
 // Buscar documento por ID de Firestore
 btnBuscarDoc.addEventListener('click', async () => {
@@ -337,7 +345,11 @@ btnBuscarDoc.addEventListener('click', async () => {
         document.getElementById('editTitle').value    = data.title || '';
         document.getElementById('editExcerpt').value  = data.metaDesc || data.excerpt || '';
         
-        const contentStr = data.contenido || data.pasos || data.definicion || '';
+        const contentStr =
+            coleccion === 'guias' ? (data.pasos || '') :
+            coleccion === 'glosario' ? (data.definicion || '') :
+            coleccion === 'comparativas' ? (data.veredicto || '') :
+            (data.contenido || '');
         document.getElementById('editContenido').value = contentStr;
         if (editQuill) {
             editQuill.root.innerHTML = contentStr;
@@ -345,6 +357,7 @@ btnBuscarDoc.addEventListener('click', async () => {
         
         editingDocIdEl.textContent = docId;
         editTargetDocRef = docRef;
+        editTargetCollection = coleccion;
 
         editFormWrapper.classList.remove('hidden');
         mostrarEditStatus(editSearchStatus, '✅ Documento encontrado. Edita los campos y guarda.', 'status-success');
@@ -369,13 +382,24 @@ btnGuardarEdit.addEventListener('click', async () => {
         document.getElementById('editContenido').value = editQuill.root.innerHTML;
     }
 
+    const contenidoEditado = document.getElementById('editContenido').value;
     const nuevosDatos = {
         title:     document.getElementById('editTitle').value,
         metaDesc:  document.getElementById('editExcerpt').value,
         excerpt:   document.getElementById('editExcerpt').value,
-        contenido: document.getElementById('editContenido').value,
         updatedAt: serverTimestamp()  // ⭐ Fecha de hoy → Google premia el contenido actualizado
     };
+
+    // Guardar en el campo correcto según el tipo de colección
+    if (editTargetCollection === 'guias') {
+        nuevosDatos.pasos = contenidoEditado;
+    } else if (editTargetCollection === 'glosario') {
+        nuevosDatos.definicion = contenidoEditado;
+    } else if (editTargetCollection === 'comparativas') {
+        nuevosDatos.veredicto = contenidoEditado;
+    } else {
+        nuevosDatos.contenido = contenidoEditado;
+    }
 
     try {
         await updateDoc(editTargetDocRef, nuevosDatos);
@@ -400,6 +424,7 @@ function resetEditForm() {
     document.getElementById('editContenido').value = '';
     if (editQuill) editQuill.root.innerHTML = '';
     editTargetDocRef = null;
+    editTargetCollection = null;
 }
 
 function mostrarEditStatus(el, msg, cls) {
@@ -427,19 +452,24 @@ async function cargarMensajes() {
         snapshot.forEach(docSnap => {
             const data = docSnap.data();
             const date = data.fecha ? new Date(data.fecha).toLocaleString() : 'Fecha desconocida';
+            const nombreSafe = escapeHtml(data.nombre || 'Sin nombre');
+            const emailSafe = escapeHtml(data.email || '');
+            const asuntoSafe = escapeHtml(data.asunto || 'Sin asunto');
+            const mensajeSafe = escapeHtml(data.mensaje || '');
+            const dateSafe = escapeHtml(date);
             html += `
                 <div style="background: rgba(255,255,255,0.02); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--glass-border);">
                     <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
                         <div>
-                            <strong style="color: var(--text-main); font-size: 1.1rem;">${data.nombre || 'Sin nombre'}</strong> <br>
-                            <a href="mailto:${data.email}" style="color: var(--accent-color); font-size: 0.9rem; text-decoration: none;">
-                                <i class="fa-solid fa-envelope" style="margin-right: 5px;"></i>${data.email}
+                            <strong style="color: var(--text-main); font-size: 1.1rem;">${nombreSafe}</strong> <br>
+                            <a href="mailto:${encodeURIComponent(data.email || '')}" style="color: var(--accent-color); font-size: 0.9rem; text-decoration: none;">
+                                <i class="fa-solid fa-envelope" style="margin-right: 5px;"></i>${emailSafe}
                             </a>
                         </div>
-                        <span style="color: var(--text-muted); font-size: 0.8rem;"><i class="fa-regular fa-clock"></i> ${date}</span>
+                        <span style="color: var(--text-muted); font-size: 0.8rem;"><i class="fa-regular fa-clock"></i> ${dateSafe}</span>
                     </div>
-                    <h4 style="margin-top: 1rem; margin-bottom: 0.5rem; color: var(--text-main); font-weight: 600;">Asunto: ${data.asunto || 'Sin asunto'}</h4>
-                    <p style="color: var(--text-muted); white-space: pre-wrap; font-size: 0.95rem; line-height: 1.5;">${data.mensaje || ''}</p>
+                    <h4 style="margin-top: 1rem; margin-bottom: 0.5rem; color: var(--text-main); font-weight: 600;">Asunto: ${asuntoSafe}</h4>
+                    <p style="color: var(--text-muted); white-space: pre-wrap; font-size: 0.95rem; line-height: 1.5;">${mensajeSafe}</p>
                 </div>
             `;
         });
@@ -476,11 +506,13 @@ async function cargarSuscriptores() {
             const dateStr = data.subscribedAt && data.subscribedAt.toDate 
                 ? new Date(data.subscribedAt.toDate()).toLocaleDateString() 
                 : 'N/A';
-            const src = data.source || 'Directo';
+            const emailSafe = escapeHtml(data.email || '');
+            const srcSafe = escapeHtml(data.source || 'Directo');
+            const dateSafe = escapeHtml(dateStr);
             html += `
                 <div style="background: rgba(255,255,255,0.02); padding: 0.8rem 1.2rem; border-radius: 8px; border: 1px solid var(--glass-border); display: flex; flex-direction: column; min-width: 250px;">
-                    <strong style="color: var(--text-main); word-break: break-all;">${data.email}</strong>
-                    <span style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">Suscrito: ${dateStr} | Vía: ${src}</span>
+                    <strong style="color: var(--text-main); word-break: break-all;">${emailSafe}</strong>
+                    <span style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">Suscrito: ${dateSafe} | Vía: ${srcSafe}</span>
                 </div>
             `;
         });
@@ -713,18 +745,14 @@ if (btnPrevisualizar) {
         const container = document.getElementById('previewHtmlContainer');
         container.innerHTML = '';
         
-        // Usaremos un iframe para que el HTML de la plantilla no se rompa ni afecte 
-        // el diseño oscuro del panel de administración
+        // Usaremos un iframe con sandbox estricto para evitar ejecución de scripts
         const iframe = document.createElement('iframe');
+        iframe.setAttribute('sandbox', '');
         iframe.style.width = '100%';
-        iframe.style.height = '60vh'; 
+        iframe.style.height = '60vh';
         iframe.style.border = 'none';
+        iframe.srcdoc = masivoContenido;
         container.appendChild(iframe);
-        
-        // Escribimos el contenido dentro del iframe
-        iframe.contentWindow.document.open();
-        iframe.contentWindow.document.write(masivoContenido);
-        iframe.contentWindow.document.close();
         
         // Mostramos el modal
         previewModal.style.display = 'flex';

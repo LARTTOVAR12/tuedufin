@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email == 'l3ideradri4n@gmail.com')
+      );
+    }
+
+    // Imágenes de artículos: lectura pública, subida restringida al administrador
+    match /images/{imageId} {
+      allow read: if true;
+      allow write: if isAdmin()
+                   && request.resource != null
+                   && request.resource.size <= 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+      allow delete: if isAdmin();
+    }
+
+    // Bloqueo por defecto para cualquier otra ruta
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

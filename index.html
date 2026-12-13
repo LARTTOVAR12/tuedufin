@@ -6,6 +6,7 @@
     <meta name="description" content="Aprende a organizar tus finanzas personales, simula tus inversiones en CDT y lee los mejores resúmenes económicos de Colombia en TuEduFin.">
     <meta name="robots"  content="index, follow">
     <title>TuEduFin - Educación Financiera, Noticias y Calculadoras</title>
+    <link rel="canonical" href="https://tuedufin.com/" />
     <link rel="icon" type="image/png" href="favicon.png">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
@@ -78,11 +79,6 @@
         </div>
     </section>
 
-    <!-- Sección Especial para Adsense (Ejemplo de espacio) -->
-    <div class="promo-banner container glass-card promo-space">
-        <p>Espacio para Google AdSense Banner (728x90)</p>
-    </div>
-
     <!-- Contenido Principal -->
     <main class="container layout">
         <!-- Columna Izquierda: Noticias y Resúmenes -->
@@ -94,11 +90,6 @@
                     <!-- Contenido generado por Firebase -->
                 </div>
             </section>
-
-            <!-- Espacio AdSense en medio del contenido -->
-            <div class="promo-banner glass-card promo-space">
-                <p>Espacio para Google AdSense In-Feed</p>
-            </div>
 
             <!-- Resúmenes -->
             <section id="resumenes" class="section-block">
@@ -141,11 +132,6 @@
                         <!-- Contenido generado por Firebase -->
                     </div>
                 </section>
-
-                <!-- Espacio AdSense Sidebar -->
-                <div class="promo-sidebar glass-card promo-space mt-4">
-                    <p>AdSense Sidebar (300x250 o 300x600)</p>
-                </div>
             </div>
         </aside>
     </main>
@@ -238,17 +224,18 @@
                 closeMenu();
             });
 
-            /* Forzar navegación programática para iOS/Android y evitar bloqueos */
+            /* Cerrar el drawer móvil al navegar sin interferir con escritorio ni Ctrl/Cmd+Click */
             menu.querySelectorAll('a').forEach(function (a) {
                 a.addEventListener('click', function (e) {
-                    e.preventDefault(); // Detener el clic natural abortable
+                    if (!isOpen() || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                    }
+                    e.preventDefault();
                     var targetUrl = this.href;
                     closeMenu();
-                    
-                    // Pequeña pausa para que inicie la animación y luego redirigir a la fuerza
+
                     setTimeout(function() {
                         if (targetUrl.includes('#')) {
-                            // Si es un link ancla en la misma página, hacer scroll suave (o nativo)
                             var id = targetUrl.split('#')[1];
                             var targetSection = document.getElementById(id);
                             if (targetSection) {
@@ -257,7 +244,7 @@
                                 window.location.href = targetUrl;
                             }
                         } else {
-                            window.location.href = targetUrl; // Redirección total
+                            window.location.href = targetUrl;
                         }
                     }, 50);
                 });

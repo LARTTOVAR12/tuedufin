@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /baja.html
+
+Sitemap: https://tuedufin.com/sitemap.xml

@@ -11,7 +11,7 @@ const TICKER_ID = 'indicators-ticker';
 
 // Formatos
 const fmtCOP = v => '$' + Math.round(v).toLocaleString('es-CO');
-const fmtUSD = v => '$' + Number(v).toFixed(2).toLocaleString('en-US');
+const fmtUSD = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // ─── Datos de indicadores ──────────────────────────────────────────────────
 let indicators = [

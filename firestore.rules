@@ -1,40 +1,194 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — TuEduFin
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collections: noticias, comparativas, guias, tips, glosario, resumenes
+// Document ID: auto-generated or slug
+// Access: Public read; write restricted to verified admin only.
+//
+// Collection: mail
+// Document ID: auto-generated (Trigger Email extension queue)
+// Access: Admin and server-side (Cloud Functions / Admin SDK) only.
+//         No public create/read/update/delete.
+//
+// Collection: suscriptores
+// Document ID: auto-generated
+// Fields:
+//   - email: string (required, 5..254 chars, valid email format, immutable for public)
+//   - subscribedAt: timestamp (required, must equal request.time on create, immutable for public)
+//   - source: string (required, <= 200 chars, immutable for public)
+//   - active: bool (required, must be true on create; public update may only transition to false)
+//
+// Collection: mensajes_contacto
+// Document ID: auto-generated
+// Fields:
+//   - nombre: string (required, 1..150 chars)
+//   - email: string (required, 5..254 chars, valid email format)
+//   - asunto: string (required, 1..200 chars)
+//   - mensaje: string (required, 1..5000 chars)
+//   - fecha: string (required, 1..40 chars, ISO-8601 timestamp string)
+//   - leido: bool (required, must be false on create)
+//
+// Collection: plantillas_boletin
+// Document ID: auto-generated
+// Access: Admin only (read and write).
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 1. REGLAS PARA TUS ARTÍCULOS (Solo lectura pública)
-    // Permite que los visitantes lean tus textos en la web, pero evita que los borren o editen.
-    match /noticias/{document=**} { allow read: if true; allow write: if request.auth != null; }
-    match /comparativas/{document=**} { allow read: if true; allow write: if request.auth != null; }
-    match /guias/{document=**} { allow read: if true; allow write: if request.auth != null; }
-    match /tips/{document=**} { allow read: if true; allow write: if request.auth != null; }
-    match /glosario/{document=**} { allow read: if true; allow write: if request.auth != null; }
-    match /resumenes/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
 
-    // 2. REGLAS PARA FORMULARIOS Y CORREOS (Solo creación pública)
-    // Permite que la gente se suscriba y dispare el correo, pero bloquea que alguien pueda descargar tu lista de contactos.
-    match /mail/{document=**} {
-      allow create: if true;
-      allow read, update, delete: if request.auth != null;
-    }
-    match /suscriptores/{document} {
-      allow create: if true;
-      allow get: if true;
-      allow list, delete: if request.auth != null;
-      allow update: if request.auth != null || 
-                    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']) && 
-                     request.resource.data.active == false);
-    }
-    match /mensajes_contacto/{document=**} {
-      allow create: if true;
-      allow read, update, delete: if request.auth != null;
-    }
-    match /plantillas_boletin/{document=**} {
-      allow read, write: if request.auth != null;
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    // 3. REGLA MAESTRA DE SEGURIDAD
-    // Si alguien intenta acceder a una ruta que no existe o no está declarada arriba, se le bloquea automáticamente.
+    // Verified single admin account or future custom claim `admin: true`
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email == 'l3ideradri4n@gmail.com')
+      );
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 254 &&
+        email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidSuscriptorCreate(data) {
+      return hasOnlyAllowedFields(['email', 'subscribedAt', 'source', 'active']) &&
+        hasRequiredFields(['email', 'subscribedAt', 'source', 'active']) &&
+        isValidEmail(data.email) &&
+        data.source is string &&
+        data.source.size() <= 200 &&
+        data.active is bool &&
+        data.active == true &&
+        data.subscribedAt is timestamp &&
+        data.subscribedAt == request.time;
+    }
+
+    function isValidSuscriptorUnsubscribe(data, existing) {
+      return data.diff(existing).affectedKeys().hasOnly(['active']) &&
+        data.active is bool &&
+        data.active == false;
+    }
+
+    function isValidMensajeContactoCreate(data) {
+      return hasOnlyAllowedFields(['nombre', 'email', 'asunto', 'mensaje', 'fecha', 'leido']) &&
+        hasRequiredFields(['nombre', 'email', 'asunto', 'mensaje', 'fecha', 'leido']) &&
+        data.nombre is string &&
+        data.nombre.size() >= 1 &&
+        data.nombre.size() <= 150 &&
+        isValidEmail(data.email) &&
+        data.asunto is string &&
+        data.asunto.size() >= 1 &&
+        data.asunto.size() <= 200 &&
+        data.mensaje is string &&
+        data.mensaje.size() >= 1 &&
+        data.mensaje.size() <= 5000 &&
+        data.fecha is string &&
+        data.fecha.size() >= 1 &&
+        data.fecha.size() <= 40 &&
+        data.leido is bool &&
+        data.leido == false;
+    }
+
+    // ===============================================================
+    // 1. Content Collections (Public Read, Admin-Only Write)
+    // ===============================================================
+
+    match /noticias/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /comparativas/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /guias/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /tips/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /glosario/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /resumenes/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ===============================================================
+    // 2. Outbound Email Queue (Admin / Server-Side Only)
+    // ===============================================================
+
+    match /mail/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ===============================================================
+    // 3. Newsletter Subscribers (Validated Public Create & Unsubscribe)
+    // ===============================================================
+
+    match /suscriptores/{docId} {
+      allow create: if isValidSuscriptorCreate(request.resource.data);
+      allow get, list, delete: if isAdmin();
+      allow update: if isAdmin() || isValidSuscriptorUnsubscribe(request.resource.data, resource.data);
+    }
+
+    // ===============================================================
+    // 4. Contact Form Messages (Validated Public Create, Admin Manage)
+    // ===============================================================
+
+    match /mensajes_contacto/{docId} {
+      allow create: if isValidMensajeContactoCreate(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // 5. Newsletter Templates (Admin Only)
+    // ===============================================================
+
+    match /plantillas_boletin/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ===============================================================
+    // 6. Default Deny
+    // ===============================================================
+
     match /{document=**} {
       allow read, write: if false;
     }

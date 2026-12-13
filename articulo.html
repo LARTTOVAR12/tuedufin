@@ -141,6 +141,7 @@
         <!-- Contenido principal del Artículo -->
         <article class="main-content glass-card" style="padding: 2rem;">
             <!-- Renderizado dinámico aquí -->
+            <!-- SSR_ARTICLE_START -->
             <div id="article-container">
                 <!-- Skeleton Loading (Se muestra mientras carga Firebase) -->
                 <div class="skeleton-loader" style="height: 300px; border-radius: 12px; margin-bottom: 2rem;"></div>
@@ -151,11 +152,7 @@
                 <div class="skeleton-loader"></div>
                 <div class="skeleton-loader" style="width: 60%;"></div>
             </div>
-            
-            <!-- AdSense in-article -->
-            <div class="promo-banner promo-space mt-4" style="border-radius: 8px;">
-                <p>Espacio AdSense In-Article</p>
-            </div>
+            <!-- SSR_ARTICLE_END -->
 
             <!-- ═══ WIDGET NEWSLETTER EN ARTÍCULO ═══ -->
             <div class="newsletter-article-widget">
@@ -191,10 +188,6 @@
                         <a href="#" id="share-whatsapp" class="btn" style="background: #25d366; opacity: 0.8; padding: 0.5rem 1rem;" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
                     </div>
                 </div>
-
-                <div class="promo-sidebar glass-card promo-space mt-4">
-                    <p>AdSense Sidebar (300x600)</p>
-                </div>
             </div>
         </aside>
 
@@ -229,6 +222,9 @@
             overlay.addEventListener('touchend', function(e){ e.preventDefault(); closeMenu(); });
             menu.querySelectorAll('a').forEach(function(a){ 
                 a.addEventListener('click', function(e) { 
+                    if (!menu.classList.contains('open') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                    }
                     e.preventDefault(); 
                     var targetUrl = this.href; 
                     closeMenu(); 

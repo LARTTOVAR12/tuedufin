@@ -16,6 +16,23 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
 const ARTICULOS_POR_PAGINA = 10;
+const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400';
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizeImageUrl(url) {
+    if (typeof url !== 'string') return DEFAULT_IMG;
+    const trimmed = url.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed.replace(/["'()<>]/g, '') : DEFAULT_IMG;
+}
 
 const archiveContainer = document.getElementById('archive-container');
 const btnCargarMas     = document.getElementById('btnCargarMas');
@@ -89,10 +106,12 @@ async function cargarLote() {
             return;
         }
 
-        // Renderizar tarjetas con animación escalonada
-        snapshot.forEach((doc, i) => {
+        // Renderizar tarjetas con animación escalonada en una sola operación DOM
+        let batchHTML = '';
+        let idx = 0;
+        snapshot.forEach((doc) => {
             const data = doc.data();
-            const id   = doc.id;
+            const id   = encodeURIComponent(doc.id);
 
             // Formatear fecha si existe
             let fechaStr = '';
@@ -103,24 +122,23 @@ async function cargarLote() {
                 });
             }
 
-            const cardHTML = `
-                <article class="glass-card archive-card" style="animation-delay: ${i * 0.05}s">
-                    <div class="card-img" style="background-image: url('${
-                        data.imageUrl || 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400'
-                    }');"></div>
+            batchHTML += `
+                <article class="glass-card archive-card" style="animation-delay: ${idx * 0.05}s">
+                    <div class="card-img" style="background-image: url('${sanitizeImageUrl(data.imageUrl)}');"></div>
                     <div class="card-body">
-                        <span class="badge">${data.badge || 'Actualidad'}</span>
-                        ${fechaStr ? `<p class="article-date"><i class="fa-regular fa-calendar"></i> ${fechaStr}</p>` : ''}
-                        <h3>${data.title}</h3>
-                        <p>${data.excerpt || data.metaDesc || ''}</p>
-                        <a href="articulo.html?id=${id}&type=noticias" class="read-more">
+                        <span class="badge">${escapeHtml(data.badge || data.tags || 'Actualidad')}</span>
+                        ${fechaStr ? `<p class="article-date"><i class="fa-regular fa-calendar"></i> ${escapeHtml(fechaStr)}</p>` : ''}
+                        <h3>${escapeHtml(data.title || '')}</h3>
+                        <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
+                        <a href="articulos/${id}.html" class="read-more">
                             Leer artículo <i class="fa-solid fa-arrow-right"></i>
                         </a>
                     </div>
                 </article>
             `;
-            archiveContainer.innerHTML += cardHTML;
+            idx++;
         });
+        archiveContainer.insertAdjacentHTML('beforeend', batchHTML);
 
         // Actualizar cursor para la siguiente página
         ultimoDocumento = snapshot.docs[snapshot.docs.length - 1];

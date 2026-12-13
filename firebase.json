@@ -6,11 +6,33 @@
       "**/.*",
       "**/node_modules/**",
       "**/*.zip",
-      "README.md"
+      "**/*.md",
+      "functions/**",
+      "generate-sitemap.js",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "storage.rules",
+      "package.json",
+      "package-lock.json"
+    ],
+    "rewrites": [
+      {
+        "source": "/articulos/**",
+        "function": "renderArticle"
+      }
+    ]
+  },
+  "functions": {
+    "source": "functions",
+    "predeploy": [
+      "cp articulo.html functions/template.html"
     ]
   },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }

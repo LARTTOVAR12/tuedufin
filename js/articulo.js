@@ -1,6 +1,24 @@
 import { db } from './firebase-config.js';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
+const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1200';
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizeImageUrl(url) {
+    if (typeof url !== 'string') return DEFAULT_IMG;
+    const trimmed = url.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed.replace(/["'()<>]/g, '') : DEFAULT_IMG;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     cargarArticulo();
 });
@@ -56,9 +74,9 @@ async function cargarArticulo() {
             } else if (type === 'guias') {
                 contentFormatted = `
                     <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem; border-left: 4px solid var(--accent-color);">
-                        <p style="margin-bottom: 0.5rem;"><strong><i class="fa-solid fa-chart-line"></i> Nivel de dificultad:</strong> ${data.nivel || 'N/A'}</p>
-                        <p style="margin-bottom: 0.5rem;"><strong><i class="fa-solid fa-clock"></i> Tiempo estimado (min):</strong> ${data.tiempo || 'N/A'}</p>
-                        <p style="margin-bottom: 0;"><strong><i class="fa-solid fa-screwdriver-wrench"></i> Herramienta recomendada:</strong> ${data.herramienta || 'N/A'}</p>
+                        <p style="margin-bottom: 0.5rem;"><strong><i class="fa-solid fa-chart-line"></i> Nivel de dificultad:</strong> ${escapeHtml(data.nivel || 'N/A')}</p>
+                        <p style="margin-bottom: 0.5rem;"><strong><i class="fa-solid fa-clock"></i> Tiempo estimado (min):</strong> ${escapeHtml(data.tiempo || 'N/A')}</p>
+                        <p style="margin-bottom: 0;"><strong><i class="fa-solid fa-screwdriver-wrench"></i> Herramienta recomendada:</strong> ${escapeHtml(data.herramienta || 'N/A')}</p>
                     </div>
                     <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Pasos a seguir</h3>
                     <div>${formatText(data.pasos)}</div>
@@ -68,11 +86,11 @@ async function cargarArticulo() {
                 contentFormatted = `
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
                         <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border-top: 4px solid var(--primary-color);">
-                            <h3 style="color: var(--primary-color); text-align: center;">${data.entidadA || 'Opción A'}</h3>
+                            <h3 style="color: var(--primary-color); text-align: center;">${escapeHtml(data.entidadA || 'Opción A')}</h3>
                             <div style="margin-top: 1rem;">${formatText(data.ventajasA)}</div>
                         </div>
                         <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border-top: 4px solid var(--secondary-color);">
-                            <h3 style="color: var(--secondary-color); text-align: center;">${data.entidadB || 'Opción B'}</h3>
+                            <h3 style="color: var(--secondary-color); text-align: center;">${escapeHtml(data.entidadB || 'Opción B')}</h3>
                             <div style="margin-top: 1rem;">${formatText(data.ventajasB)}</div>
                         </div>
                     </div>
@@ -84,7 +102,7 @@ async function cargarArticulo() {
 
             } else if (type === 'glosario') {
                 contentFormatted = `
-                    <h2 style="color: var(--primary-color); margin-bottom: 1.5rem;">¿Qué es ${data.termino || data.title}?</h2>
+                    <h2 style="color: var(--primary-color); margin-bottom: 1.5rem;">¿Qué es ${escapeHtml(data.termino || data.title || '')}?</h2>
                     <div style="font-size: 1.15rem; line-height: 1.7; margin-bottom: 2rem;">
                         ${formatText(data.definicion)}
                     </div>
@@ -98,26 +116,26 @@ async function cargarArticulo() {
 
             // Formatear Fecha
             let fechaTexto = "Fecha desconocida";
-            if (data.createdAt) {
+            if (data.createdAt && data.createdAt.toDate) {
                 const dateObj = data.createdAt.toDate();
                 fechaTexto = dateObj.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
             }
 
-            const bgImage = data.imageUrl || 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1200';
+            const bgImage = sanitizeImageUrl(data.imageUrl);
 
             // Armar el HTML
             const articleHTML = `
                 <div class="article-hero" style="background-image: linear-gradient(to top, rgba(15,23,42,1) 0%, rgba(15,23,42,0) 100%), url('${bgImage}');">
                     <div style="position: relative; z-index: 2;">
-                        <span class="badge" style="margin-bottom: 1rem; display:inline-block;">${data.badge || 'Contenido'}</span>
-                        <h1>${data.title}</h1>
-                        <p style="color: #94a3b8;"><i class="fa-regular fa-calendar"></i> Publicado el ${fechaTexto}</p>
+                        <span class="badge" style="margin-bottom: 1rem; display:inline-block;">${escapeHtml(data.badge || data.tags || 'Contenido')}</span>
+                        <h1>${escapeHtml(data.title || '')}</h1>
+                        <p style="color: #94a3b8;"><i class="fa-regular fa-calendar"></i> Publicado el ${escapeHtml(fechaTexto)}</p>
                     </div>
                 </div>
 
                 <div class="article-content">
                     <p class="text-muted" style="font-size:1.3rem; margin-bottom: 2rem; padding-left: 1rem; border-left: 4px solid var(--primary-color);">
-                        <em>${data.excerpt}</em>
+                        <em>${escapeHtml(data.excerpt || data.metaDesc || '')}</em>
                     </p>
                     <div class="article-body-content ql-editor" style="padding: 0;">
                         ${contentFormatted}
@@ -126,7 +144,17 @@ async function cargarArticulo() {
             `;
             
             container.innerHTML = articleHTML;
-            document.title = `${data.title} - TuEduFin`; // Cambiar título de la pestaña para mejorar el SEO
+            document.title = `${data.title || 'Artículo'} - TuEduFin`;
+
+            // Asignar canonical apuntando siempre a la ruta limpia SSR
+            const urlOficial = `https://tuedufin.com/articulos/${encodeURIComponent(id)}.html`;
+            let etiquetaCanonica = document.querySelector("link[rel='canonical']");
+            if (!etiquetaCanonica) {
+                etiquetaCanonica = document.createElement('link');
+                etiquetaCanonica.setAttribute('rel', 'canonical');
+                document.head.appendChild(etiquetaCanonica);
+            }
+            etiquetaCanonica.setAttribute('href', urlOficial);
             
             // Configurar botones de compartir
             const shareUrl = encodeURIComponent(window.location.href);

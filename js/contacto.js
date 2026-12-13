@@ -16,10 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
             submitBtn.innerHTML = 'Enviando... <i class="fa-solid fa-spinner fa-spin" style="margin-left: 0.5rem;"></i>';
             submitBtn.disabled = true;
 
-            const nombre = document.getElementById('name').value;
-            const email = document.getElementById('email').value;
-            const asunto = document.getElementById('asunto').value;
-            const mensaje = document.getElementById('mensaje').value;
+            const nombre = document.getElementById('name').value.trim().slice(0, 150);
+            const email = document.getElementById('email').value.trim().toLowerCase().slice(0, 254);
+            const asunto = document.getElementById('asunto').value.trim().slice(0, 200);
+            const mensaje = document.getElementById('mensaje').value.trim().slice(0, 5000);
 
             try {
                 await addDoc(collection(db, "mensajes_contacto"), {
