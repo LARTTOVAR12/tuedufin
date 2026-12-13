@@ -1,7 +1,97 @@
 import { db } from './firebase-config.js';
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { doc, getDoc, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
 const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1200';
+const LABELS_COLECCION = {
+    noticias: 'Noticias',
+    resumenes: 'Resúmenes Académicos',
+    guias: 'Guías Prácticas',
+    comparativas: 'Comparativas',
+    glosario: 'Glosario'
+};
+
+function estimateReadingTime(htmlText) {
+    const plain = String(htmlText || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!plain) return 1;
+    const words = plain.split(' ').length;
+    return Math.max(1, Math.ceil(words / 200));
+}
+
+function injectStructuredData({ title, excerpt, imageUrl, url, createdAt, updatedAt, type }) {
+    const existing = document.getElementById('ld-json-article');
+    if (existing) existing.remove();
+
+    const datePublished = createdAt && createdAt.toDate ? createdAt.toDate().toISOString() : undefined;
+    const dateModified = updatedAt && updatedAt.toDate ? updatedAt.toDate().toISOString() : datePublished;
+    const sectionLabel = LABELS_COLECCION[type] || 'Artículos';
+
+    const graph = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Article",
+                "headline": title,
+                "description": excerpt,
+                "image": [imageUrl],
+                "mainEntityOfPage": { "@type": "WebPage", "@id": url },
+                "datePublished": datePublished,
+                "dateModified": dateModified,
+                "author": { "@type": "Organization", "name": "TuEduFin", "url": "https://tuedufin.com/" },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "TuEduFin",
+                    "logo": { "@type": "ImageObject", "url": "https://tuedufin.com/favicon.png" }
+                }
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://tuedufin.com/" },
+                    { "@type": "ListItem", "position": 2, "name": sectionLabel, "item": `https://tuedufin.com/noticias.html?cat=${encodeURIComponent(type)}` },
+                    { "@type": "ListItem", "position": 3, "name": title, "item": url }
+                ]
+            }
+        ]
+    };
+
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'ld-json-article';
+    script.textContent = JSON.stringify(graph);
+    document.head.appendChild(script);
+}
+
+async function cargarRelacionados(type, currentId) {
+    const section = document.getElementById('related-articles-section');
+    const grid = document.getElementById('related-articles-grid');
+    if (!section || !grid || !type) return;
+
+    try {
+        const q = query(collection(db, type), orderBy('createdAt', 'desc'), limit(5));
+        const snap = await getDocs(q);
+        const relacionados = snap.docs.filter(d => d.id !== currentId).slice(0, 3);
+        if (!relacionados.length) return;
+
+        let html = '';
+        for (const docSnap of relacionados) {
+            const d = docSnap.data();
+            const relUrl = `articulos/${encodeURIComponent(docSnap.id)}.html`;
+            html += `
+                <a href="${relUrl}" class="related-card">
+                    <div class="related-card-img" style="background-image: url('${sanitizeImageUrl(d.imageUrl)}');"></div>
+                    <div class="related-card-body">
+                        <span>${escapeHtml(d.badge || d.tags || LABELS_COLECCION[type] || 'Artículo')}</span>
+                        <h4>${escapeHtml(d.title || '')}</h4>
+                    </div>
+                </a>
+            `;
+        }
+        grid.innerHTML = html;
+        section.classList.remove('hidden');
+    } catch (err) {
+        console.error('Error cargando artículos relacionados:', err);
+    }
+}
 
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -148,6 +238,7 @@ async function cargarArticulo() {
             }
 
             const bgImage = sanitizeImageUrl(data.imageUrl);
+            const readingMinutes = estimateReadingTime(contentFormatted);
 
             // Armar el HTML
             const articleHTML = `
@@ -155,7 +246,10 @@ async function cargarArticulo() {
                     <div style="position: relative; z-index: 2;">
                         <span class="badge" style="margin-bottom: 1rem; display:inline-block;">${escapeHtml(data.badge || data.tags || 'Contenido')}</span>
                         <h1>${escapeHtml(data.title || '')}</h1>
-                        <p style="color: #94a3b8;"><i class="fa-regular fa-calendar"></i> Publicado el ${escapeHtml(fechaTexto)}</p>
+                        <p style="color: #94a3b8; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;">
+                            <span><i class="fa-regular fa-calendar"></i> Publicado el ${escapeHtml(fechaTexto)}</span>
+                            <span><i class="fa-regular fa-clock"></i> ${readingMinutes} min de lectura</span>
+                        </p>
                     </div>
                 </div>
 
@@ -170,7 +264,18 @@ async function cargarArticulo() {
             `;
             
             container.innerHTML = articleHTML;
-            document.title = `${data.title || 'Artículo'} - TuEduFin`;
+            const cleanTitle = data.title || 'Artículo';
+            const cleanExcerpt = data.excerpt || data.metaDesc || '';
+            document.title = `${cleanTitle} - TuEduFin`;
+
+            // Meta description dinámica
+            let metaDescTag = document.querySelector("meta[name='description']");
+            if (!metaDescTag) {
+                metaDescTag = document.createElement('meta');
+                metaDescTag.setAttribute('name', 'description');
+                document.head.appendChild(metaDescTag);
+            }
+            metaDescTag.setAttribute('content', cleanExcerpt);
 
             // Asignar canonical apuntando siempre a la ruta limpia SSR
             const urlOficial = `https://tuedufin.com/articulos/${encodeURIComponent(id)}.html`;
@@ -181,6 +286,20 @@ async function cargarArticulo() {
                 document.head.appendChild(etiquetaCanonica);
             }
             etiquetaCanonica.setAttribute('href', urlOficial);
+
+            // Datos estructurados JSON-LD (Article + BreadcrumbList)
+            injectStructuredData({
+                title: cleanTitle,
+                excerpt: cleanExcerpt,
+                imageUrl: bgImage,
+                url: urlOficial,
+                createdAt: data.createdAt,
+                updatedAt: data.updatedAt,
+                type
+            });
+
+            // Cargar artículos relacionados de la misma colección
+            cargarRelacionados(type, id);
             
             // Configurar botones de compartir
             const shareUrl = encodeURIComponent(window.location.href);

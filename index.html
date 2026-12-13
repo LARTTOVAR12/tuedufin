@@ -24,6 +24,16 @@
     </script>
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "TuEduFin",
+      "url": "https://tuedufin.com/",
+      "description": "Plataforma de educación financiera, noticias económicas y calculadoras gratuitas para Colombia.",
+      "inLanguage": "es-CO"
+    }
+    </script>
 </head>
 <body>
     <!-- Background blobs -->
@@ -75,7 +85,14 @@
         <div class="hero-text glass-card">
             <h1>Domina tus <span>Finanzas</span></h1>
             <p>Mantente al día con lo último en economía, criptomonedas y aprende a gestionar tu dinero inteligentemente.</p>
-            <a href="#noticias" class="btn btn-primary">Ver Noticias</a>
+            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; align-items: center; margin-top: 1.25rem;">
+                <div style="position: relative; flex: 1; min-width: 240px; max-width: 420px;">
+                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                    <input type="search" id="homeSearchInput" placeholder="Buscar noticias, guías, CDT, impuestos..."
+                           style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.6rem; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.08); color: var(--text-main); font-size: 0.95rem;">
+                </div>
+                <a href="noticias.html" class="btn btn-primary">Ver Archivo</a>
+            </div>
         </div>
     </section>
 
@@ -85,7 +102,10 @@
         <div class="main-content">
             <!-- Noticias -->
             <section id="noticias" class="section-block">
-                <h2><i class="fa-regular fa-newspaper"></i> Noticias de Actualidad</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <h2><i class="fa-regular fa-newspaper"></i> Noticias de Actualidad</h2>
+                    <a href="noticias.html?cat=noticias" class="read-more" style="font-size:0.9rem;">Ver todas <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
                 <div class="card-grid" id="news-container">
                     <!-- Contenido generado por Firebase -->
                 </div>
@@ -93,28 +113,40 @@
 
             <!-- Resúmenes -->
             <section id="resumenes" class="section-block">
-                <h2><i class="fa-solid fa-book-open"></i> Resúmenes Académicos</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <h2><i class="fa-solid fa-book-open"></i> Resúmenes Académicos</h2>
+                    <a href="noticias.html?cat=resumenes" class="read-more" style="font-size:0.9rem;">Ver todos <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
                 <div class="card-grid" id="summaries-container">
                     <!-- Contenido generado por Firebase -->
                 </div>
             </section>
             <!-- Guías Prácticas -->
             <section id="guias" class="section-block">
-                <h2><i class="fa-solid fa-list-check"></i> Guías Prácticas</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <h2><i class="fa-solid fa-list-check"></i> Guías Prácticas</h2>
+                    <a href="noticias.html?cat=guias" class="read-more" style="font-size:0.9rem;">Ver todas <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
                 <div class="card-grid" id="guides-container">
                 </div>
             </section>
 
             <!-- Comparativas Financieras -->
             <section id="comparativas" class="section-block">
-                <h2><i class="fa-solid fa-scale-balanced"></i> Comparativas Financieras</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <h2><i class="fa-solid fa-scale-balanced"></i> Comparativas Financieras</h2>
+                    <a href="noticias.html?cat=comparativas" class="read-more" style="font-size:0.9rem;">Ver todas <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
                 <div class="card-grid" id="comparisons-container">
                 </div>
             </section>
 
             <!-- Glosario -->
             <section id="glosario" class="section-block">
-                <h2><i class="fa-solid fa-book"></i> Glosario Financiero</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <h2><i class="fa-solid fa-book"></i> Glosario Financiero</h2>
+                    <a href="noticias.html?cat=glosario" class="read-more" style="font-size:0.9rem;">Ver todo <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
                 <div class="card-grid" id="glossary-container">
                 </div>
             </section>

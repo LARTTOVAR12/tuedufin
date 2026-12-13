@@ -30,6 +30,27 @@ document.addEventListener('DOMContentLoaded', () => {
     cargarGuias();
     cargarComparativas();
     cargarGlosario();
+
+    // Filtro rápido en vivo sobre las tarjetas de portada
+    const homeSearch = document.getElementById('homeSearchInput');
+    if (homeSearch) {
+        homeSearch.addEventListener('input', (e) => {
+            const term = e.target.value.trim().toLowerCase();
+            const sections = document.querySelectorAll('.main-content .section-block');
+            sections.forEach(sec => {
+                const cards = sec.querySelectorAll('article.glass-card');
+                let visibleCount = 0;
+                cards.forEach(card => {
+                    const match = !term || card.textContent.toLowerCase().includes(term);
+                    card.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+                if (cards.length > 0) {
+                    sec.style.display = visibleCount > 0 ? '' : 'none';
+                }
+            });
+        });
+    }
 });
 
 // 1. Renderizar Noticias

@@ -281,6 +281,22 @@
                 <span class="stat-pill"><i class="fa-solid fa-clock-rotate-left"></i> Historial completo</span>
                 <span class="stat-pill"><i class="fa-solid fa-shield-halved"></i> Sin artículos borrados</span>
             </div>
+
+            <!-- Selector de categoría y buscador interno -->
+            <div style="margin-top: 1.75rem; display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+                <div id="categoryTabs" style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;">
+                    <button type="button" class="btn btn-primary cat-tab" data-cat="noticias" style="padding: 0.5rem 1rem; font-size: 0.9rem;">📰 Noticias</button>
+                    <button type="button" class="btn cat-tab" data-cat="resumenes" style="padding: 0.5rem 1rem; font-size: 0.9rem; background: rgba(255,255,255,0.08);">📚 Resúmenes</button>
+                    <button type="button" class="btn cat-tab" data-cat="guias" style="padding: 0.5rem 1rem; font-size: 0.9rem; background: rgba(255,255,255,0.08);">🛠️ Guías</button>
+                    <button type="button" class="btn cat-tab" data-cat="comparativas" style="padding: 0.5rem 1rem; font-size: 0.9rem; background: rgba(255,255,255,0.08);">⚖️ Comparativas</button>
+                    <button type="button" class="btn cat-tab" data-cat="glosario" style="padding: 0.5rem 1rem; font-size: 0.9rem; background: rgba(255,255,255,0.08);">📖 Glosario</button>
+                </div>
+                <div style="width: 100%; max-width: 480px; position: relative;">
+                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                    <input type="search" id="archiveSearch" placeholder="Buscar por título, tema o etiqueta..."
+                           style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.6rem; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06); color: var(--text-main); font-size: 0.95rem;">
+                </div>
+            </div>
         </div>
     </div>
 
@@ -343,6 +359,9 @@
             overlay.addEventListener('touchend', function(e){ e.preventDefault(); closeMenu(); });
             menu.querySelectorAll('a').forEach(function(a){ 
                 a.addEventListener('click', function(e) { 
+                    if (!menu.classList.contains('open') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                    }
                     e.preventDefault(); 
                     var targetUrl = this.href; 
                     closeMenu(); 
