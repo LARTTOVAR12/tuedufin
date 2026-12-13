@@ -5,10 +5,38 @@
  * El correo de bienvenida se envía desde el backend mediante Cloud Function (sendWelcomeEmail).
  */
 
-import { db } from './firebase-config.js';
+import { db, EMAILJS_CONFIG } from './firebase-config.js';
 import {
     collection, addDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+async function sendWelcomeViaEmailJS(email, subscriberId) {
+    if (!EMAILJS_CONFIG?.enabled || !EMAILJS_CONFIG.publicKey || !EMAILJS_CONFIG.serviceId || !EMAILJS_CONFIG.templateId) {
+        return;
+    }
+
+    try {
+        const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                service_id: EMAILJS_CONFIG.serviceId,
+                template_id: EMAILJS_CONFIG.templateId,
+                user_id: EMAILJS_CONFIG.publicKey,
+                template_params: {
+                    to_email: email,
+                    site_url: 'https://tuedufin.com',
+                    unsubscribe_url: `https://tuedufin.com/baja.html?id=${encodeURIComponent(subscriberId)}`
+                }
+            })
+        });
+        if (!res.ok) {
+            console.warn('EmailJS no pudo enviar el correo de bienvenida:', res.status);
+        }
+    } catch (err) {
+        console.warn('Error llamando a EmailJS:', err);
+    }
+}
 
 export function initNewsletter() {
     const forms = document.querySelectorAll('.newsletter-form');
@@ -37,13 +65,16 @@ function setupForm(form) {
         showStatus(statusEl, 'Enviando...', 'loading');
 
         try {
-            // Guardar nuevo suscriptor (el correo de bienvenida lo dispara la Cloud Function sendWelcomeEmail)
-            await addDoc(collection(db, 'suscriptores'), {
+            // Guardar nuevo suscriptor en Firestore
+            const subRef = await addDoc(collection(db, 'suscriptores'), {
                 email,
                 subscribedAt: serverTimestamp(),
                 source: window.location.pathname.slice(0, 200),
                 active: true
             });
+
+            // Enviar correo de bienvenida vía EmailJS si está habilitado
+            sendWelcomeViaEmailJS(email, subRef.id);
 
             showStatus(statusEl, '🎉 ¡Bienvenido! Recibirás el resumen financiero semanal.', 'success');
             emailInput.value = '';

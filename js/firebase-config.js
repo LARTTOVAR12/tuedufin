@@ -17,6 +17,15 @@ export const CLOUDINARY_CONFIG = {
   folder: "tuedufin"
 };
 
+// Configuración opcional de EmailJS para correo de bienvenida gratuito (sin plan Blaze)
+// Completa tus IDs de https://dashboard.emailjs.com/ y cambia enabled a true
+export const EMAILJS_CONFIG = {
+  enabled: false,
+  publicKey: "",
+  serviceId: "",
+  templateId: ""
+};
+
 // Inicializar Firebase
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
