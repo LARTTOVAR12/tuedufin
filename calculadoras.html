@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Calculadoras financieras gratuitas: Regla 50/30/20 para presupuesto personal y Simulador de CDT e Interés Compuesto. Calcula tu ahorro en Colombia.">
+    <meta name="description" content="Calculadoras financieras gratuitas para Colombia: Regla 50/30/20, Simulador de CDT, Simulador de Crédito (E.A. a M.V.), Fondo de Emergencia y Calculadora de 4x1000 / UVT.">
     <title>Calculadoras Financieras Gratuitas | TuEduFin</title>
     <link rel="canonical" href="https://tuedufin.com/calculadoras.html" />
     <link rel="icon" type="image/png" href="favicon.png">
@@ -26,12 +26,15 @@
         /* Tab Switcher */
         .calc-tabs {
             display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
             gap: 0.5rem;
             background: rgba(255,255,255,0.05);
             border: 1px solid var(--glass-border);
             border-radius: 12px;
-            padding: 5px;
+            padding: 6px;
             width: fit-content;
+            max-width: 100%;
             margin: 2rem auto 2.5rem;
         }
         .calc-tab {
@@ -223,11 +226,20 @@
 
         <!-- Tabs -->
         <div class="calc-tabs">
-            <button class="calc-tab active" onclick="switchTab('budget')">
-                <i class="fa-solid fa-sliders"></i> Presupuesto 50/30/20
+            <button class="calc-tab active" data-tab="budget" onclick="switchTab('budget')">
+                <i class="fa-solid fa-sliders"></i> 50/30/20
             </button>
-            <button class="calc-tab" onclick="switchTab('cdt')">
-                <i class="fa-solid fa-chart-line"></i> Simulador CDT / Interés Compuesto
+            <button class="calc-tab" data-tab="cdt" onclick="switchTab('cdt')">
+                <i class="fa-solid fa-chart-line"></i> CDT / Compuesto
+            </button>
+            <button class="calc-tab" data-tab="loan" onclick="switchTab('loan')">
+                <i class="fa-solid fa-credit-card"></i> Crédito / Cuotas
+            </button>
+            <button class="calc-tab" data-tab="emergency" onclick="switchTab('emergency')">
+                <i class="fa-solid fa-shield-heart"></i> Fondo de Emergencia
+            </button>
+            <button class="calc-tab" data-tab="tax" onclick="switchTab('tax')">
+                <i class="fa-solid fa-coins"></i> 4×1000 y UVT
             </button>
         </div>
 
@@ -388,6 +400,200 @@
             </div>
         </div>
 
+        <!-- ─── PANEL 3: Simulador de Crédito / Tarjeta ─── -->
+        <div id="panel-loan" class="calc-panel">
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-credit-card" style="color:#f59e0b;"></i> Datos del Crédito o Compra</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.8rem;">Calcula tu cuota mensual exacta y cuánto terminas pagando en intereses reales.</p>
+
+                <div class="input-group">
+                    <label>Monto del crédito <span id="loanAmountLabel">$10.000.000</span></label>
+                    <input type="range" class="range-slider" id="loanAmountSlider"
+                           min="500000" max="100000000" step="500000" value="10000000"
+                           oninput="calcLoan()">
+                </div>
+
+                <div class="input-group">
+                    <label>Tasa Efectiva Anual (E.A.) <span id="loanRateLabel">24.0%</span></label>
+                    <input type="range" class="range-slider" id="loanRateSlider"
+                           min="5" max="40" step="0.5" value="24"
+                           oninput="calcLoan()">
+                    <p style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;">
+                        Referencia: Libre inversión ≈ 16–24% E.A. · Tarjeta de crédito ≈ 24–29% E.A.
+                    </p>
+                </div>
+
+                <div class="input-group">
+                    <label>Plazo en cuotas (meses) <span id="loanMonthsLabel">24 meses</span></label>
+                    <input type="range" class="range-slider" id="loanMonthsSlider"
+                           min="1" max="84" step="1" value="24"
+                           oninput="calcLoan()">
+                </div>
+            </div>
+
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-receipt" style="color:#f59e0b;"></i> Resumen de Cuotas</h2>
+                <div class="cdt-results">
+                    <div class="cdt-result-box highlight">
+                        <div class="label">💳 Cuota Mensual Estimada</div>
+                        <div class="value" id="loanMonthly" style="color:#fbbf24;">$518.000</div>
+                    </div>
+                    <div class="cdt-grid">
+                        <div class="cdt-result-box">
+                            <div class="label">Tasa Mensual (M.V.)</div>
+                            <div class="value" id="loanMonthlyRate" style="font-size:1.2rem; color:#60a5fa;">1.81%</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Total a Pagar</div>
+                            <div class="value" id="loanTotalPay" style="font-size:1.2rem; color:#a78bfa;">$12.432.000</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Total en Intereses</div>
+                            <div class="value" id="loanTotalInterest" style="font-size:1.2rem; color:#f87171;">$2.432.000</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Costo extra (%)</div>
+                            <div class="value" id="loanExtraPct" style="font-size:1.2rem; color:#fbbf24;">+24.3%</div>
+                        </div>
+                    </div>
+                    <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.22); border-radius:10px; padding:1rem;">
+                        <p style="font-size:0.82rem; color:var(--text-muted);">
+                            <i class="fa-solid fa-lightbulb" style="color:#fbbf24;"></i>
+                            No incluye seguros de vida deudores ni cuota de manejo. Abonar a capital reduce drásticamente el total de intereses.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── PANEL 4: Fondo de Emergencia ─── -->
+        <div id="panel-emergency" class="calc-panel">
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-shield-heart" style="color:#10b981;"></i> Tu Colchón Financiero</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.8rem;">Calcula cuánto dinero líquido necesitas para cubrir imprevistos sin endeudarte.</p>
+
+                <div class="input-group">
+                    <label>Gastos mensuales esenciales <span id="emExpensesLabel">$1.800.000</span></label>
+                    <input type="range" class="range-slider" id="emExpensesSlider"
+                           min="500000" max="15000000" step="100000" value="1800000"
+                           oninput="calcEmergency()">
+                </div>
+
+                <div class="input-group">
+                    <label>Meses de cobertura <span id="emMonthsLabel">6 meses</span></label>
+                    <input type="range" class="range-slider" id="emMonthsSlider"
+                           min="3" max="12" step="1" value="6"
+                           oninput="calcEmergency()">
+                </div>
+
+                <div class="input-group">
+                    <label>Ahorro actual disponible <span id="emSavedLabel">$2.000.000</span></label>
+                    <input type="range" class="range-slider" id="emSavedSlider"
+                           min="0" max="50000000" step="100000" value="2000000"
+                           oninput="calcEmergency()">
+                </div>
+
+                <div class="input-group">
+                    <label>Ahorro mensual planeado <span id="emMonthlyLabel">$400.000</span></label>
+                    <input type="range" class="range-slider" id="emMonthlySlider"
+                           min="50000" max="5000000" step="50000" value="400000"
+                           oninput="calcEmergency()">
+                </div>
+            </div>
+
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-bullseye" style="color:#34d399;"></i> Tu Plan de Respaldo</h2>
+                <div class="cdt-results">
+                    <div class="cdt-result-box highlight">
+                        <div class="label">🛡️ Meta de Fondo de Emergencia</div>
+                        <div class="value" id="emGoal" style="color:#34d399;">$10.800.000</div>
+                    </div>
+                    <div class="budget-result-item" style="margin: 0.5rem 0;">
+                        <div class="budget-result-header">
+                            <span class="budget-result-label">Avance actual</span>
+                            <span class="budget-result-amount" id="emProgressPct" style="color:#34d399;">18.5%</span>
+                        </div>
+                        <div class="progress-bar-wrap">
+                            <div class="progress-bar bar-savings" id="emProgressBar" style="width:18.5%;"></div>
+                        </div>
+                    </div>
+                    <div class="cdt-grid">
+                        <div class="cdt-result-box">
+                            <div class="label">Faltante por ahorrar</div>
+                            <div class="value" id="emRemaining" style="font-size:1.2rem; color:#60a5fa;">$8.800.000</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Tiempo estimado</div>
+                            <div class="value" id="emTime" style="font-size:1.2rem; color:#a78bfa;">22 meses</div>
+                        </div>
+                    </div>
+                    <div style="background:rgba(16,185,129,0.07); border:1px solid rgba(16,185,129,0.2); border-radius:10px; padding:1rem;">
+                        <p style="font-size:0.82rem; color:var(--text-muted);">
+                            <i class="fa-solid fa-circle-info" style="color:#34d399;"></i>
+                            Lo ideal es guardar este fondo en una cuenta de ahorro de alto rendimiento o FIC a la vista (liquidez inmediata).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── PANEL 5: Calculadora 4x1000 y Conversor UVT ─── -->
+        <div id="panel-tax" class="calc-panel">
+            <!-- Bloque 4x1000 -->
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-percent" style="color:#60a5fa;"></i> Calculadora 4×1000 (GMF)</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">Calcula el Gravamen a los Movimientos Financieros sobre retiros o transferencias.</p>
+
+                <div class="input-group">
+                    <label for="gmfAmountInput">Monto de la transacción (COP):</label>
+                    <input type="number" class="number-input" id="gmfAmountInput" value="5000000" min="0" step="50000" oninput="calcTax()">
+                </div>
+
+                <div class="cdt-results" style="margin-top: 1.25rem;">
+                    <div class="cdt-grid">
+                        <div class="cdt-result-box">
+                            <div class="label">Impuesto 4×1000</div>
+                            <div class="value" id="gmfTaxValue" style="font-size:1.3rem; color:#f87171;">$20.000</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Total debitado</div>
+                            <div class="value" id="gmfTotalDebited" style="font-size:1.3rem; color:#60a5fa;">$5.020.000</div>
+                        </div>
+                    </div>
+                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2); border-radius:10px; padding:1rem;">
+                        <p style="font-size:0.82rem; color:var(--text-muted);">
+                            <i class="fa-solid fa-circle-info" style="color:#60a5fa;"></i>
+                            Tope mensual exento en cuentas de ahorro (350 UVT): <strong id="gmfExemptLimit" style="color:var(--text-main);">$18.330.900</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bloque UVT -->
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-coins" style="color:#a78bfa;"></i> Conversor UVT ↔ Pesos</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">Convierte fácilmente topes de renta, sanciones y beneficios tributarios en Colombia.</p>
+
+                <div class="input-group">
+                    <label for="uvtRateInput">Valor de 1 UVT (COP — editable):</label>
+                    <input type="number" class="number-input" id="uvtRateInput" value="52374" min="1" step="1" oninput="calcTax()">
+                </div>
+
+                <div class="input-group">
+                    <label for="uvtQtyInput">Cantidad de UVT a convertir:</label>
+                    <input type="number" class="number-input" id="uvtQtyInput" value="1400" min="0" step="10" oninput="calcTax()">
+                </div>
+
+                <div class="cdt-result-box highlight" style="margin-top: 1rem;">
+                    <div class="label">🇨🇴 Equivalente en Pesos Colombianos</div>
+                    <div class="value" id="uvtToCopResult" style="color:#a78bfa;">$73.323.600</div>
+                </div>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.85rem;">
+                    Referencia rápida: 1.400 UVT suele usarse como tope anual de ingresos/compras para declarar renta.
+                </p>
+            </div>
+        </div>
+
         <!-- CTA Newsletter -->
         <div class="calc-cta">
             <h3>¿Te fue útil esta calculadora?</h3>
@@ -429,9 +635,11 @@
 
     // ─── TABS ────────────────────────────────────────────
     function switchTab(tab) {
-        document.querySelectorAll('.calc-tab').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='budget')||(i===1&&tab==='cdt')));
-        document.getElementById('panel-budget').classList.toggle('active', tab === 'budget');
-        document.getElementById('panel-cdt').classList.toggle('active', tab === 'cdt');
+        document.querySelectorAll('.calc-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        ['budget', 'cdt', 'loan', 'emergency', 'tax'].forEach(id => {
+            const panel = document.getElementById('panel-' + id);
+            if (panel) panel.classList.toggle('active', id === tab);
+        });
     }
 
     // ─── CALCULADORA 50/30/20 ─────────────────────────────
@@ -518,15 +726,100 @@
         document.getElementById('cdtROI').textContent      = '+' + roi.toFixed(1) + '%';
     }
 
+    // ─── SIMULADOR DE CRÉDITO / CUOTAS ────────────────────
+    function calcLoan() {
+        const amtSlider = document.getElementById('loanAmountSlider');
+        const rateSlider = document.getElementById('loanRateSlider');
+        const monthsSlider = document.getElementById('loanMonthsSlider');
+
+        updateSliderFill(amtSlider);
+        updateSliderFill(rateSlider);
+        updateSliderFill(monthsSlider);
+
+        const principal = +amtSlider.value;
+        const ea = +rateSlider.value / 100;
+        const n = +monthsSlider.value;
+        const rm = Math.pow(1 + ea, 1 / 12) - 1;
+
+        const cuota = rm === 0
+            ? principal / n
+            : principal * (rm * Math.pow(1 + rm, n)) / (Math.pow(1 + rm, n) - 1);
+        const totalPay = cuota * n;
+        const totalInterest = totalPay - principal;
+        const extraPct = principal > 0 ? (totalInterest / principal) * 100 : 0;
+
+        document.getElementById('loanAmountLabel').textContent = cop(principal);
+        document.getElementById('loanRateLabel').textContent = pct(+rateSlider.value);
+        document.getElementById('loanMonthsLabel').textContent = n + ' ' + (n === 1 ? 'mes' : 'meses');
+
+        document.getElementById('loanMonthly').textContent = cop(cuota);
+        document.getElementById('loanMonthlyRate').textContent = (rm * 100).toFixed(2) + '%';
+        document.getElementById('loanTotalPay').textContent = cop(totalPay);
+        document.getElementById('loanTotalInterest').textContent = cop(totalInterest);
+        document.getElementById('loanExtraPct').textContent = '+' + extraPct.toFixed(1) + '%';
+    }
+
+    // ─── FONDO DE EMERGENCIA ──────────────────────────────
+    function calcEmergency() {
+        const expSlider = document.getElementById('emExpensesSlider');
+        const monSlider = document.getElementById('emMonthsSlider');
+        const savSlider = document.getElementById('emSavedSlider');
+        const mthSlider = document.getElementById('emMonthlySlider');
+
+        [expSlider, monSlider, savSlider, mthSlider].forEach(updateSliderFill);
+
+        const expenses = +expSlider.value;
+        const months = +monSlider.value;
+        const saved = +savSlider.value;
+        const monthly = +mthSlider.value;
+
+        const goal = expenses * months;
+        const remaining = Math.max(0, goal - saved);
+        const progress = goal > 0 ? Math.min(100, (saved / goal) * 100) : 0;
+        const monthsToGoal = remaining === 0 ? 0 : Math.ceil(remaining / monthly);
+
+        document.getElementById('emExpensesLabel').textContent = cop(expenses);
+        document.getElementById('emMonthsLabel').textContent = months + ' meses';
+        document.getElementById('emSavedLabel').textContent = cop(saved);
+        document.getElementById('emMonthlyLabel').textContent = cop(monthly);
+
+        document.getElementById('emGoal').textContent = cop(goal);
+        document.getElementById('emRemaining').textContent = cop(remaining);
+        document.getElementById('emProgressPct').textContent = progress.toFixed(1) + '%';
+        document.getElementById('emProgressBar').style.width = progress.toFixed(1) + '%';
+        document.getElementById('emTime').textContent = monthsToGoal === 0
+            ? '¡Meta alcanzada!'
+            : monthsToGoal + ' ' + (monthsToGoal === 1 ? 'mes' : 'meses');
+    }
+
+    // ─── 4x1000 Y CONVERSOR UVT ───────────────────────────
+    function calcTax() {
+        const amount = Math.max(0, +document.getElementById('gmfAmountInput').value || 0);
+        const uvtRate = Math.max(1, +document.getElementById('uvtRateInput').value || 52374);
+        const uvtQty = Math.max(0, +document.getElementById('uvtQtyInput').value || 0);
+
+        const gmf = amount * 0.004;
+        document.getElementById('gmfTaxValue').textContent = cop(gmf);
+        document.getElementById('gmfTotalDebited').textContent = cop(amount + gmf);
+        document.getElementById('gmfExemptLimit').textContent = cop(350 * uvtRate);
+        document.getElementById('uvtToCopResult').textContent = cop(uvtQty * uvtRate);
+    }
+
     // ─── INIT ─────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', () => {
-        // Init sliders fill
-        ['salarySlider','capitalSlider','rateSlider','yearsSlider','extraSlider'].forEach(id => {
+        [
+            'salarySlider','capitalSlider','rateSlider','yearsSlider','extraSlider',
+            'loanAmountSlider','loanRateSlider','loanMonthsSlider',
+            'emExpensesSlider','emMonthsSlider','emSavedSlider','emMonthlySlider'
+        ].forEach(id => {
             const s = document.getElementById(id);
             if (s) updateSliderFill(s);
         });
         calcBudget();
         calcCDT();
+        calcLoan();
+        calcEmergency();
+        calcTax();
     });
     </script>
     <!-- Menú móvil -->
@@ -543,6 +836,9 @@
             overlay.addEventListener('touchend', function(e){ e.preventDefault(); closeMenu(); });
             menu.querySelectorAll('a').forEach(function(a){ 
                 a.addEventListener('click', function(e) { 
+                    if (!menu.classList.contains('open') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                    }
                     e.preventDefault(); 
                     var targetUrl = this.href; 
                     closeMenu(); 
