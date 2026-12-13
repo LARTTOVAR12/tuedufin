@@ -1,5 +1,6 @@
 import { db } from './firebase-config.js';
 import { doc, getDoc, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { syncBookmarkButtons, initFontSizeControls } from './ui-enhancements.js';
 
 const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=1200';
 const LABELS_COLECCION = {
@@ -253,6 +254,18 @@ async function cargarArticulo() {
                     </div>
                 </div>
 
+                <div class="reading-toolbar">
+                    <div class="font-size-controls" aria-label="Tamaño de letra">
+                        <span style="font-size:0.82rem; color:var(--text-muted); margin-right:0.25rem;">Texto:</span>
+                        <button type="button" id="fontDecBtn" class="ui-icon-btn" style="width:32px; height:32px; font-size:0.8rem;" title="Reducir letra">A-</button>
+                        <button type="button" id="fontResetBtn" class="ui-icon-btn" style="width:32px; height:32px; font-size:0.8rem;" title="Tamaño normal">A</button>
+                        <button type="button" id="fontIncBtn" class="ui-icon-btn" style="width:32px; height:32px; font-size:0.8rem;" title="Aumentar letra">A+</button>
+                    </div>
+                    <button type="button" class="btn-bookmark-toggle" data-id="${escapeHtml(id)}" data-title="${escapeHtml(data.title || '')}" data-url="articulos/${encodeURIComponent(id)}.html" data-badge="${escapeHtml(data.badge || data.tags || 'Contenido')}">
+                        <i class="fa-regular fa-bookmark"></i> <span class="bm-label">Guardar</span>
+                    </button>
+                </div>
+
                 <div class="article-content">
                     <p class="text-muted" style="font-size:1.3rem; margin-bottom: 2rem; padding-left: 1rem; border-left: 4px solid var(--primary-color);">
                         <em>${escapeHtml(data.excerpt || data.metaDesc || '')}</em>
@@ -264,6 +277,8 @@ async function cargarArticulo() {
             `;
             
             container.innerHTML = articleHTML;
+            initFontSizeControls();
+            syncBookmarkButtons();
             const cleanTitle = data.title || 'Artículo';
             const cleanExcerpt = data.excerpt || data.metaDesc || '';
             document.title = `${cleanTitle} - TuEduFin`;

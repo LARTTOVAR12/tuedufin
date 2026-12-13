@@ -1,5 +1,10 @@
 import { db } from './firebase-config.js';
 import { collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { syncBookmarkButtons } from './ui-enhancements.js';
+
+function bookmarkBtnHtml(id, title, badge) {
+    return `<button type="button" class="btn-bookmark-toggle" data-id="${escapeHtml(id)}" data-title="${escapeHtml(title)}" data-url="articulos/${encodeURIComponent(id)}.html" data-badge="${escapeHtml(badge)}" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>`;
+}
 
 const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400';
 
@@ -79,12 +84,16 @@ async function cargarNoticias() {
                         <span class="badge">${escapeHtml(data.badge || data.tags || 'Actualidad')}</span>
                         <h3>${escapeHtml(data.title || '')}</h3>
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
-                        <a href="articulos/${id}.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
+                        <div class="card-footer-actions">
+                            <a href="articulos/${id}.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Actualidad')}
+                        </div>
                     </div>
                 </article>
             `;
         });
         container.innerHTML = html;
+        syncBookmarkButtons();
 
     } catch (error) {
         console.error("Error al cargar Noticias:", error);
@@ -117,12 +126,16 @@ async function cargarResumenes() {
                         <span class="badge badge-purple">${escapeHtml(data.badge || data.tags || 'Estudio')}</span>
                         <h3>${escapeHtml(data.title || '')}</h3>
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
-                        <a href="articulos/${id}.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
+                        <div class="card-footer-actions">
+                            <a href="articulos/${id}.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Estudio')}
+                        </div>
                     </div>
                 </article>
             `;
         });
         container.innerHTML = html;
+        syncBookmarkButtons();
 
     } catch (error) {
         console.error("Error al cargar Resúmenes:", error);
@@ -201,12 +214,16 @@ async function cargarGuias() {
                         <span class="badge badge-purple">${escapeHtml(data.badge || data.tags || 'Guía Práctica')}</span>
                         <h3>${escapeHtml(data.title || '')}</h3>
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
-                        <a href="articulos/${id}.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
+                        <div class="card-footer-actions">
+                            <a href="articulos/${id}.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Guía Práctica')}
+                        </div>
                     </div>
                 </article>
             `;
         });
         container.innerHTML = html;
+        syncBookmarkButtons();
 
     } catch (error) {
         console.error("Error al cargar Guías:", error);
@@ -239,12 +256,16 @@ async function cargarComparativas() {
                         <span class="badge badge-purple">${escapeHtml(data.badge || data.tags || 'Comparativa')}</span>
                         <h3>${escapeHtml(data.title || '')}</h3>
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
-                        <a href="articulos/${id}.html" class="read-more">Ver Comparativa <i class="fa-solid fa-arrow-right"></i></a>
+                        <div class="card-footer-actions">
+                            <a href="articulos/${id}.html" class="read-more">Ver Comparativa <i class="fa-solid fa-arrow-right"></i></a>
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Comparativa')}
+                        </div>
                     </div>
                 </article>
             `;
         });
         container.innerHTML = html;
+        syncBookmarkButtons();
 
     } catch (error) {
         console.error("Error al cargar Comparativas:", error);
@@ -277,12 +298,16 @@ async function cargarGlosario() {
                         <span class="badge badge-purple">${escapeHtml(data.badge || data.tags || 'Glosario')}</span>
                         <h3>${escapeHtml(data.title || '')}</h3>
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
-                        <a href="articulos/${id}.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
+                        <div class="card-footer-actions">
+                            <a href="articulos/${id}.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Glosario')}
+                        </div>
                     </div>
                 </article>
             `;
         });
         container.innerHTML = html;
+        syncBookmarkButtons();
 
     } catch (error) {
         console.error("Error al cargar Glosario:", error);

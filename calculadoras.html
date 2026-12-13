@@ -244,6 +244,12 @@
             <button class="calc-tab" data-tab="tax" onclick="switchTab('tax')">
                 <i class="fa-solid fa-coins"></i> 4×1000 y UVT
             </button>
+            <button class="calc-tab" data-tab="health" onclick="switchTab('health')">
+                <i class="fa-solid fa-heart-pulse"></i> Test Salud Financiera
+            </button>
+            <button class="calc-tab" data-tab="dian" onclick="switchTab('dian')">
+                <i class="fa-solid fa-calendar-check"></i> Renta DIAN
+            </button>
         </div>
 
         <!-- ─── PANEL 1: Presupuesto 50/30/20 ─── -->
@@ -597,6 +603,150 @@
             </div>
         </div>
 
+        <!-- ─── PANEL 6: Test de Salud Financiera ─── -->
+        <div id="panel-health" class="calc-panel">
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-heart-pulse" style="color:#ec4899;"></i> Diagnóstico de Salud Financiera</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">Responde 6 preguntas rápidas y obtén tu puntaje de 0 a 100 con recomendaciones prácticas.</p>
+
+                <div class="input-group">
+                    <label for="q1">1. ¿Llevas un presupuesto mensual de tus gastos?</label>
+                    <select id="q1" class="number-input" onchange="calcHealth()">
+                        <option value="100">Sí, registro y reviso mis gastos cada mes</option>
+                        <option value="50" selected>A veces, llevo una idea aproximada</option>
+                        <option value="0">No llevo control de en qué gasto</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="q2">2. ¿Tienes un fondo de emergencia líquido?</label>
+                    <select id="q2" class="number-input" onchange="calcHealth()">
+                        <option value="100">Sí, cubre 3 a 6 meses o más de gastos</option>
+                        <option value="50" selected>Tengo algo ahorrado (1 a 2 meses)</option>
+                        <option value="0">No tengo fondo de emergencia</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="q3">3. ¿Qué porcentaje de tus ingresos se va a pagar deudas?</label>
+                    <select id="q3" class="number-input" onchange="calcHealth()">
+                        <option value="100">Menos del 20% (o no tengo deudas de consumo)</option>
+                        <option value="50" selected>Entre 20% y 35% de mis ingresos</option>
+                        <option value="0">Más del 35% o pago solo el mínimo</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="q4">4. ¿Ahorras un porcentaje fijo cada mes?</label>
+                    <select id="q4" class="number-input" onchange="calcHealth()">
+                        <option value="100">Sí, al menos el 20% apenas recibo ingresos</option>
+                        <option value="50" selected>Ahorro entre el 5% y el 15% cuando puedo</option>
+                        <option value="0">No logro ahorrar nada al final del mes</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="q5">5. ¿Pones tu dinero a producir (CDT, FIC, cuenta remunerada, acciones)?</label>
+                    <select id="q5" class="number-input" onchange="calcHealth()">
+                        <option value="100">Sí, invierto de forma constante y diversificada</option>
+                        <option value="50" selected>Solo en cuenta remunerada o CDT ocasional</option>
+                        <option value="0">Mi dinero está quieto en efectivo o cuenta al 0%</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="q6">6. ¿Cómo usas tus tarjetas de crédito?</label>
+                    <select id="q6" class="number-input" onchange="calcHealth()">
+                        <option value="100">Todo a 1 cuota (sin intereses) o no uso tarjeta</option>
+                        <option value="50" selected>A veces difiero compras a varias cuotas</option>
+                        <option value="0">Uso avances o difiero compras diarias a muchas cuotas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-award" style="color:#fbbf24;"></i> Tu Resultado</h2>
+                <div class="cdt-results">
+                    <div class="cdt-result-box highlight">
+                        <div class="label" id="healthProfileLabel">Perfil Financiero</div>
+                        <div class="value" id="healthScore" style="color:#34d399;">50 / 100</div>
+                    </div>
+                    <div class="budget-result-item" style="margin: 0.4rem 0;">
+                        <div class="progress-bar-wrap">
+                            <div class="progress-bar bar-savings" id="healthScoreBar" style="width:50%;"></div>
+                        </div>
+                    </div>
+                    <div id="healthDiagnosis" style="background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:10px; padding:1rem; font-size:0.9rem; color:var(--text-muted); line-height:1.6;"></div>
+                    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.5rem;">
+                        <a id="healthWhatsappShare" href="#" target="_blank" rel="noopener" class="btn" style="background:#25d366; color:#fff; flex:1; text-align:center;">
+                            <i class="fa-brands fa-whatsapp"></i> Compartir resultado
+                        </a>
+                        <a href="noticias.html?cat=guias" class="btn btn-primary" style="flex:1; text-align:center;">
+                            <i class="fa-solid fa-book-open"></i> Ver Guías
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── PANEL 7: Calculadora Declaración de Renta DIAN ─── -->
+        <div id="panel-dian" class="calc-panel">
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:0.4rem;"><i class="fa-solid fa-calendar-check" style="color:#38bdf8;"></i> Calendario Renta DIAN (Colombia)</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">Consulta tu turno estimado de declaración de renta para personas naturales según los últimos 2 dígitos de tu cédula/NIT.</p>
+
+                <div class="input-group">
+                    <label for="dianDigitsInput">Últimos 2 dígitos de tu cédula (00 a 99):</label>
+                    <input type="text" maxlength="2" inputmode="numeric" class="number-input" id="dianDigitsInput" value="45" placeholder="Ej: 45" oninput="calcDian()">
+                </div>
+
+                <div class="input-group">
+                    <label for="dianUvtInput">Valor UVT de referencia (COP):</label>
+                    <input type="number" class="number-input" id="dianUvtInput" value="52374" min="1" oninput="calcDian()">
+                </div>
+
+                <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.22); border-radius:10px; padding:1rem; margin-top:1rem;">
+                    <p style="font-size:0.83rem; color:var(--text-muted);">
+                        <strong style="color:var(--text-main);">¿Cuándo estás obligado a declarar?</strong> Si cumples <em>al menos uno</em> de estos topes anuales:
+                    </p>
+                    <ul style="margin:0.5rem 0 0 1.2rem; font-size:0.82rem; color:var(--text-muted); line-height:1.6;">
+                        <li>Ingresos brutos ≥ 1.400 UVT (<strong id="dianTopIncome">$73.323.600</strong>)</li>
+                        <li>Patrimonio bruto ≥ 4.500 UVT (<strong id="dianTopWealth">$235.683.000</strong>)</li>
+                        <li>Consumos con tarjeta o consignaciones ≥ 1.400 UVT (<strong id="dianTopSpend">$73.323.600</strong>)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="glass-card calc-card">
+                <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-clock" style="color:#38bdf8;"></i> Tu Turno Estimado</h2>
+                <div class="cdt-results">
+                    <div class="cdt-result-box highlight">
+                        <div class="label">📅 Ventana estimada DIAN (Personas Naturales)</div>
+                        <div class="value" id="dianDateResult" style="color:#38bdf8; font-size:1.6rem;">Septiembre (Día hábil #23)</div>
+                    </div>
+                    <div class="cdt-grid">
+                        <div class="cdt-result-box">
+                            <div class="label">Par asignado</div>
+                            <div class="value" id="dianPairLabel" style="font-size:1.25rem; color:#a78bfa;">45 - 46</div>
+                        </div>
+                        <div class="cdt-result-box">
+                            <div class="label">Mes estimado</div>
+                            <div class="value" id="dianMonthLabel" style="font-size:1.25rem; color:#34d399;">Septiembre</div>
+                        </div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:10px; padding:1rem;">
+                        <p style="font-size:0.82rem; color:var(--text-muted);">
+                            <i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24;"></i>
+                            El calendario oficial DIAN avanza 2 pares por día hábil entre agosto y octubre (excluyendo festivos). Confirma siempre la fecha exacta en el decreto anual de la DIAN.
+                        </p>
+                    </div>
+                    <a href="noticias.html?cat=noticias" class="btn btn-primary" style="text-align:center;">
+                        <i class="fa-solid fa-newspaper"></i> Leer guías de Impuestos y RUT
+                    </a>
+                </div>
+            </div>
+        </div>
+
         <!-- CTA Newsletter -->
         <div class="calc-cta">
             <h3>¿Te fue útil esta calculadora?</h3>
@@ -639,7 +789,7 @@
     // ─── TABS ────────────────────────────────────────────
     function switchTab(tab) {
         document.querySelectorAll('.calc-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-        ['budget', 'cdt', 'loan', 'emergency', 'tax'].forEach(id => {
+        ['budget', 'cdt', 'loan', 'emergency', 'tax', 'health', 'dian'].forEach(id => {
             const panel = document.getElementById('panel-' + id);
             if (panel) panel.classList.toggle('active', id === tab);
         });
@@ -808,6 +958,82 @@
         document.getElementById('uvtToCopResult').textContent = cop(uvtQty * uvtRate);
     }
 
+    // ─── TEST DE SALUD FINANCIERA ─────────────────────────
+    function calcHealth() {
+        const vals = ['q1','q2','q3','q4','q5','q6'].map(id => +(document.getElementById(id)?.value || 0));
+        const score = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+
+        let profile = '', color = '#34d399', advice = '';
+        if (score < 40) {
+            profile = '🔴 Finanzas en Alerta';
+            color = '#f87171';
+            advice = 'Tu prioridad #1 es frenar fugas de dinero y evitar nuevas deudas. Empieza hoy aplicando la <strong>Regla 50/30/20</strong> y construyendo un mini fondo de emergencia inicial.';
+        } else if (score < 70) {
+            profile = '🟡 Finanzas en Construcción';
+            color = '#fbbf24';
+            advice = 'Vas por buen camino, pero aún hay margen de mejora. Automatiza tu ahorro al recibir el salario, completa tu <strong>Fondo de Emergencia</strong> y evita diferir compras diarias a muchas cuotas.';
+        } else if (score < 90) {
+            profile = '🟢 Finanzas Saludables';
+            color = '#34d399';
+            advice = '¡Excelente disciplina! Ahora enfócate en optimizar rentabilidad con <strong>CDTs, FICs o inversión diversificada</strong> usando el Simulador de Interés Compuesto.';
+        } else {
+            profile = '🏆 Maestro Financiero';
+            color = '#60a5fa';
+            advice = 'Tienes un control sobresaliente de tu dinero. Sigue protegiendo tu patrimonio frente a la inflación y optimizando tus impuestos con planificación tributaria.';
+        }
+
+        document.getElementById('healthProfileLabel').textContent = profile;
+        const scoreEl = document.getElementById('healthScore');
+        scoreEl.textContent = score + ' / 100';
+        scoreEl.style.color = color;
+        document.getElementById('healthScoreBar').style.width = score + '%';
+        document.getElementById('healthDiagnosis').innerHTML = advice;
+
+        const msg = encodeURIComponent(`Hice el Test de Salud Financiera en TuEduFin y saqué ${score}/100 (${profile}). Haz el tuyo gratis aquí: https://tuedufin.com/calculadoras.html?tab=health`);
+        document.getElementById('healthWhatsappShare').href = `https://api.whatsapp.com/send?text=${msg}`;
+    }
+
+    // ─── CALCULADORA DIAN RENTA ───────────────────────────
+    function calcDian() {
+        const raw = (document.getElementById('dianDigitsInput').value || '').replace(/\D/g, '').slice(0, 2);
+        const uvt = Math.max(1, +document.getElementById('dianUvtInput').value || 52374);
+
+        document.getElementById('dianTopIncome').textContent = cop(1400 * uvt);
+        document.getElementById('dianTopWealth').textContent = cop(4500 * uvt);
+        document.getElementById('dianTopSpend').textContent = cop(1400 * uvt);
+
+        if (raw.length === 0) {
+            document.getElementById('dianDateResult').textContent = 'Ingresa 2 dígitos';
+            document.getElementById('dianPairLabel').textContent = '--';
+            document.getElementById('dianMonthLabel').textContent = '--';
+            return;
+        }
+
+        const num = parseInt(raw, 10);
+        // Pares DIAN: 01-02 (día 1) ... 99-00 (día 50)
+        const normalized = num === 0 ? 100 : num;
+        const dayIndex = Math.ceil(normalized / 2); // 1 a 50
+        const pairStart = (dayIndex * 2 - 1) % 100;
+        const pairEnd = (dayIndex * 2) % 100;
+        const pad = n => String(n).padStart(2, '0');
+
+        let month = 'Agosto';
+        if (dayIndex > 15 && dayIndex <= 36) month = 'Septiembre';
+        else if (dayIndex > 36) month = 'Octubre';
+
+        const periodHint = dayIndex <= 15
+            ? 'Mediando / finales de Agosto'
+            : dayIndex <= 25
+                ? 'Primera quincena de Septiembre'
+                : dayIndex <= 36
+                    ? 'Segunda quincena de Septiembre'
+                    : 'Primera a tercera semana de Octubre';
+
+        document.getElementById('dianPairLabel').textContent = `${pad(pairStart)} - ${pad(pairEnd)}`;
+        document.getElementById('dianMonthLabel').textContent = month;
+        document.getElementById('dianDateResult').textContent = `${periodHint} (Turno #${dayIndex}/50)`;
+    }
+
     // ─── INIT ─────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', () => {
         [
@@ -823,8 +1049,17 @@
         calcLoan();
         calcEmergency();
         calcTax();
+        calcHealth();
+        calcDian();
+
+        const tabParam = new URLSearchParams(window.location.search).get('tab');
+        if (tabParam && ['budget','cdt','loan','emergency','tax','health','dian'].includes(tabParam)) {
+            switchTab(tabParam);
+        }
     });
     </script>
+    <!-- UI Enhancements (Tema y Guardados) -->
+    <script type="module" src="js/ui-enhancements.js"></script>
     <!-- Menú móvil -->
     <script>
         (function () {

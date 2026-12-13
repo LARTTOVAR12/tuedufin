@@ -11,6 +11,7 @@ import {
     collection, getDocs, getCountFromServer,
     query, orderBy, limit, startAfter
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { syncBookmarkButtons } from './ui-enhancements.js';
 
 const ARTICULOS_POR_PAGINA = 12;
 const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400';
@@ -133,9 +134,14 @@ function renderCards(lista, append = false) {
                     ${fechaStr ? `<p class="article-date"><i class="fa-regular fa-calendar"></i> ${escapeHtml(fechaStr)}</p>` : ''}
                     <h3>${escapeHtml(item.title || '')}</h3>
                     <p>${escapeHtml(item.excerpt || item.metaDesc || '')}</p>
-                    <a href="articulos/${id}.html" class="read-more">
-                        Leer artículo <i class="fa-solid fa-arrow-right"></i>
-                    </a>
+                    <div class="card-footer-actions">
+                        <a href="articulos/${id}.html" class="read-more">
+                            Leer artículo <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                        <button type="button" class="btn-bookmark-toggle" data-id="${escapeHtml(item.id)}" data-title="${escapeHtml(item.title || '')}" data-url="articulos/${id}.html" data-badge="${escapeHtml(item.badge || item.tags || fallbackBadge)}" aria-label="Guardar para leer después">
+                            <i class="fa-regular fa-bookmark"></i>
+                        </button>
+                    </div>
                 </div>
             </article>
         `;
@@ -146,6 +152,7 @@ function renderCards(lista, append = false) {
     } else {
         archiveContainer.innerHTML = batchHTML;
     }
+    syncBookmarkButtons();
 }
 
 function aplicarFiltroBusqueda() {

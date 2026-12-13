@@ -1,6 +1,6 @@
 import { db, CLOUDINARY_CONFIG } from './firebase-config.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
-import { collection, addDoc, getDoc, doc, updateDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { collection, addDoc, getDoc, doc, updateDoc, deleteDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 const auth = getAuth();
 
 async function uploadImageToCloudinary(file) {
@@ -160,6 +160,7 @@ onAuthStateChanged(auth, (user) => {
     if (user) {
         // Usuario logueado
         loginSection.classList.add('hidden');
+        document.getElementById('adminMetricsSection')?.classList.remove('hidden');
         dashboardSection.classList.remove('hidden');
         document.getElementById('editSection')?.classList.remove('hidden');
         document.getElementById('mensajesSection')?.classList.remove('hidden');
@@ -168,11 +169,13 @@ onAuthStateChanged(auth, (user) => {
         
         cargarMensajes();
         cargarSuscriptores();
+        if (typeof cargarMetricasDashboard === 'function') cargarMetricasDashboard();
         if (typeof cargarListaArticulos === 'function') cargarListaArticulos();
         if (typeof cargarPlantillas === 'function') cargarPlantillas();
     } else {
         // No hay usuario
         loginSection.classList.remove('hidden');
+        document.getElementById('adminMetricsSection')?.classList.add('hidden');
         dashboardSection.classList.add('hidden');
         document.getElementById('editSection')?.classList.add('hidden');
         if (typeof resetEditForm === 'function' && document.getElementById('editFormWrapper')) {
@@ -438,6 +441,9 @@ function renderListaArticulos(filtro = '') {
                     <button type="button" class="btn btn-primary btn-edit-item" data-col="${colSafe}" data-id="${idSafe}" style="padding:0.4rem 0.85rem; font-size:0.82rem;">
                         <i class="fa-solid fa-pen"></i> Editar
                     </button>
+                    <button type="button" class="btn btn-delete-item" data-col="${colSafe}" data-id="${idSafe}" data-title="${titleSafe}" style="padding:0.4rem 0.65rem; font-size:0.82rem; background:rgba(239,68,68,0.16); color:#f87171; border:1px solid rgba(239,68,68,0.3);" title="Eliminar artículo">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
                 </div>
             </div>
         `;
@@ -450,6 +456,30 @@ function renderListaArticulos(filtro = '') {
             const id = btn.dataset.id;
             document.getElementById('editDocId').value = id;
             cargarDocumentoParaEditar(col, id);
+        });
+    });
+
+    editArticlesList.querySelectorAll('.btn-delete-item').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const col = btn.dataset.col;
+            const id = btn.dataset.id;
+            const title = btn.dataset.title || id;
+            if (!confirm(`¿Seguro que deseas ELIMINAR permanentemente "${title}" de ${col}?\n\nEsta acción no se puede deshacer.`)) {
+                return;
+            }
+            btn.disabled = true;
+            try {
+                await deleteDoc(doc(db, col, id));
+                if (editTargetDocRef && editTargetDocRef.id === id) {
+                    resetEditForm();
+                }
+                await cargarListaArticulos();
+                cargarMetricasDashboard();
+            } catch (err) {
+                console.error('Error eliminando documento:', err);
+                alert('No se pudo eliminar el artículo. Revisa la consola.');
+                btn.disabled = false;
+            }
         });
     });
 }
@@ -667,6 +697,7 @@ btnGuardarEdit.addEventListener('click', async () => {
         await updateDoc(editTargetDocRef, nuevosDatos);
         mostrarEditStatus(editSaveStatus, '✅ ¡Contenido actualizado con éxito! Google indexará la nueva versión pronto.', 'status-success');
         cargarListaArticulos();
+        cargarMetricasDashboard();
         setTimeout(() => resetEditForm(), 3000);
     } catch (err) {
         console.error('Error actualizando:', err);
@@ -750,7 +781,9 @@ async function cargarMensajes() {
 
 document.getElementById('btnLoadMensajes')?.addEventListener('click', cargarMensajes);
 
-// --- 6. CARGAR SUSCRIPTORES ---
+// --- 6. CARGAR SUSCRIPTORES Y EXPORTAR CSV ---
+let cachedSubscribers = [];
+
 async function cargarSuscriptores() {
     const container = document.getElementById('suscriptoresContainer');
     if(!container) return;
@@ -759,6 +792,7 @@ async function cargarSuscriptores() {
     try {
         const q = query(collection(db, "suscriptores"), orderBy("subscribedAt", "desc"));
         const snapshot = await getDocs(q);
+        cachedSubscribers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         
         if(snapshot.empty) {
             container.innerHTML = '<p class="text-muted">No hay suscriptores aún.</p>';
@@ -795,6 +829,84 @@ async function cargarSuscriptores() {
 }
 
 document.getElementById('btnLoadSuscriptores')?.addEventListener('click', cargarSuscriptores);
+
+document.getElementById('btnExportCsv')?.addEventListener('click', () => {
+    if (!cachedSubscribers.length) {
+        alert('No hay suscriptores cargados para exportar.');
+        return;
+    }
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [['email', 'estado', 'fecha_suscripcion', 'origen']];
+    for (const s of cachedSubscribers) {
+        const dateIso = s.subscribedAt && s.subscribedAt.toDate
+            ? s.subscribedAt.toDate().toISOString().split('T')[0]
+            : '';
+        rows.push([
+            s.email || '',
+            s.active === false ? 'inactivo' : 'activo',
+            dateIso,
+            s.source || 'directo'
+        ]);
+    }
+    const csvContent = '\uFEFF' + rows.map(r => r.map(csvEscape).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `suscriptores_tuedufin_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+});
+
+// --- DASHBOARD DE MÉTRICAS ---
+async function cargarMetricasDashboard() {
+    const totalEl = document.getElementById('metricTotalDocs');
+    if (!totalEl) return;
+
+    const articleCols = ['noticias', 'resumenes', 'guias', 'comparativas', 'glosario'];
+    try {
+        const [artSnaps, tipsSnap, subsSnap, msgSnap] = await Promise.all([
+            Promise.all(articleCols.map(c => getDocs(collection(db, c)))),
+            getDocs(collection(db, 'tips')),
+            getDocs(collection(db, 'suscriptores')),
+            getDocs(collection(db, 'mensajes_contacto'))
+        ]);
+
+        let totalArt = 0, cloudCount = 0, storageCount = 0;
+        const counts = {};
+        artSnaps.forEach((snap, i) => {
+            const col = articleCols[i];
+            counts[col] = snap.size;
+            totalArt += snap.size;
+            snap.forEach(d => {
+                const img = d.data().imageUrl || '';
+                if (img.includes('res.cloudinary.com')) cloudCount++;
+                else if (img.includes('firebasestorage.googleapis.com')) storageCount++;
+            });
+        });
+
+        let activeSubs = 0;
+        subsSnap.forEach(d => { if (d.data().active !== false) activeSubs++; });
+        const inactiveSubs = subsSnap.size - activeSubs;
+
+        totalEl.textContent = totalArt + tipsSnap.size;
+        document.getElementById('metricDocsBreakdown').textContent =
+            `Not:${counts.noticias} · Res:${counts.resumenes} · Guí:${counts.guias} · Com:${counts.comparativas} · Glo:${counts.glosario} · Tips:${tipsSnap.size}`;
+        document.getElementById('metricCloudinaryCount').textContent = `${cloudCount} / ${totalArt}`;
+        document.getElementById('metricStoragePending').textContent = storageCount > 0
+            ? `${storageCount} pendientes en Storage (402)`
+            : '¡Todas migradas!';
+        document.getElementById('metricSubsActive').textContent = activeSubs;
+        document.getElementById('metricSubsTotal').textContent = `Total: ${subsSnap.size} (${inactiveSubs} bajas)`;
+        document.getElementById('metricMessagesCount').textContent = msgSnap.size;
+    } catch (err) {
+        console.error('Error cargando métricas del dashboard:', err);
+    }
+}
+
+document.getElementById('btnRefreshMetrics')?.addEventListener('click', cargarMetricasDashboard);
 
 // --- 7. ENVÍO MASIVO A SUSCRIPTORES ---
 const btnEnviarMasivo = document.getElementById('btnEnviarMasivo');
