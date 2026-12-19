@@ -907,7 +907,15 @@
     <script src="js/cookie-banner.js" defer></script>
 
     <script>
-    // ─── FORMATEO ─────────────────────────────────────────
+    // ─── FORMATEO Y PARÁMETROS DINÁMICOS (COLOMBIA) ───────
+    window.EDUFIN_CONFIG = {
+        anio: 2026,
+        uvt: 52374,
+        gmfExemptUvt: 350,
+        rentaIngresosUvt: 1400,
+        rentaPatrimonioUvt: 4500,
+        cdtWithholdingPct: 4
+    };
     const cop = v => '$' + Math.round(v).toLocaleString('es-CO');
     const pct = v => v.toFixed(1) + '%';
 
@@ -1009,7 +1017,9 @@
         const extraInvested = monthly * n;
         const totalInvested = capital + extraInvested;
         const grossInterest = Math.max(0, grossTotal - totalInvested);
-        const withholding   = grossInterest * 0.04; // Retención en la fuente 4% sobre rendimientos en Colombia
+        const rawPct = Number(window.EDUFIN_CONFIG?.cdtWithholdingPct);
+        const withholdingRate = (Number.isFinite(rawPct) && rawPct >= 0 ? rawPct : 4) / 100;
+        const withholding   = grossInterest * withholdingRate; // Retención en la fuente sobre rendimientos en Colombia
         const netInterest   = grossInterest - withholding;
         const netTotal      = totalInvested + netInterest;
         const roi           = totalInvested > 0 ? (netInterest / totalInvested) * 100 : 0;
@@ -1096,9 +1106,10 @@
         const uvtQty = Math.max(0, +document.getElementById('uvtQtyInput').value || 0);
 
         const gmf = amount * 0.004;
+        const gmfUvt = Number(window.EDUFIN_CONFIG?.gmfExemptUvt) || 350;
         document.getElementById('gmfTaxValue').textContent = cop(gmf);
         document.getElementById('gmfTotalDebited').textContent = cop(amount + gmf);
-        document.getElementById('gmfExemptLimit').textContent = cop(350 * uvtRate);
+        document.getElementById('gmfExemptLimit').textContent = cop(gmfUvt * uvtRate);
         document.getElementById('uvtToCopResult').textContent = cop(uvtQty * uvtRate);
     }
 
@@ -1140,11 +1151,13 @@
     // ─── CALCULADORA DIAN RENTA ───────────────────────────
     function calcDian() {
         const raw = (document.getElementById('dianDigitsInput').value || '').replace(/\D/g, '').slice(0, 2);
-        const uvt = Math.max(1, +document.getElementById('dianUvtInput').value || 52374);
+        const uvt = Math.max(1, +document.getElementById('dianUvtInput').value || (window.EDUFIN_CONFIG?.uvt || 52374));
+        const incUvt = Number(window.EDUFIN_CONFIG?.rentaIngresosUvt) || 1400;
+        const wealthUvt = Number(window.EDUFIN_CONFIG?.rentaPatrimonioUvt) || 4500;
 
-        document.getElementById('dianTopIncome').textContent = cop(1400 * uvt);
-        document.getElementById('dianTopWealth').textContent = cop(4500 * uvt);
-        document.getElementById('dianTopSpend').textContent = cop(1400 * uvt);
+        document.getElementById('dianTopIncome').textContent = cop(incUvt * uvt);
+        document.getElementById('dianTopWealth').textContent = cop(wealthUvt * uvt);
+        document.getElementById('dianTopSpend').textContent = cop(incUvt * uvt);
 
         if (raw.length === 0) {
             document.getElementById('dianDateResult').textContent = 'Ingresa 2 dígitos';
@@ -1202,8 +1215,36 @@
         }
     });
     </script>
-    <!-- UI Enhancements (Tema y Guardados) -->
+    <!-- UI Enhancements (Tema y Guardados) + Parámetros tributarios desde Firestore -->
     <script type="module" src="js/ui-enhancements.js"></script>
+    <script type="module">
+        import { db } from './js/firebase-config.js';
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+
+        (async () => {
+            try {
+                const snap = await getDoc(doc(db, 'config', 'parametros_colombia'));
+                if (!snap.exists()) return;
+                const d = snap.data();
+                if (typeof d.uvt === 'number' && d.uvt >= 1000) {
+                    window.EDUFIN_CONFIG.uvt = d.uvt;
+                    const uvtTax = document.getElementById('uvtRateInput');
+                    const uvtDian = document.getElementById('dianUvtInput');
+                    if (uvtTax) uvtTax.value = d.uvt;
+                    if (uvtDian) uvtDian.value = d.uvt;
+                }
+                if (typeof d.gmfExemptUvt === 'number' && d.gmfExemptUvt > 0) window.EDUFIN_CONFIG.gmfExemptUvt = d.gmfExemptUvt;
+                if (typeof d.rentaIngresosUvt === 'number' && d.rentaIngresosUvt > 0) window.EDUFIN_CONFIG.rentaIngresosUvt = d.rentaIngresosUvt;
+                if (typeof d.rentaPatrimonioUvt === 'number' && d.rentaPatrimonioUvt > 0) window.EDUFIN_CONFIG.rentaPatrimonioUvt = d.rentaPatrimonioUvt;
+                if (typeof d.cdtWithholdingPct === 'number' && d.cdtWithholdingPct >= 0) window.EDUFIN_CONFIG.cdtWithholdingPct = d.cdtWithholdingPct;
+                if (typeof calcCDT === 'function') calcCDT();
+                if (typeof calcTax === 'function') calcTax();
+                if (typeof calcDian === 'function') calcDian();
+            } catch (_) {
+                // Silencioso: conserva valores por defecto locales
+            }
+        })();
+    </script>
     <!-- Menú móvil -->
     <script>
         (function () {

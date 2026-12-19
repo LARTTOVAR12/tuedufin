@@ -37,6 +37,19 @@ rules_version = '2';
 // Document ID: auto-generated
 // Access: Admin only (read and write).
 //
+// Collection: config
+// Document ID: slug (e.g., parametros_colombia)
+// Access: Public read (non-sensitive site/calculator parameters);
+//         write restricted to verified admin only.
+// Document `parametros_colombia` fields:
+//   - anio: int (required, 2020..2100) - fiscal year
+//   - uvt: number (required, 1000..100000000) - UVT value in COP
+//   - gmfExemptUvt: number (required, 0..1000000) - 4x1000 monthly exemption in UVT
+//   - rentaIngresosUvt: number (required, 0..1000000) - DIAN income threshold in UVT
+//   - rentaPatrimonioUvt: number (required, 0..1000000) - DIAN net worth threshold in UVT
+//   - cdtWithholdingPct: number (required, 0..100) - CDT withholding tax percentage
+//   - updatedAt: timestamp (required, must equal request.time on create/update)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -118,6 +131,37 @@ service cloud.firestore {
         data.leido == false;
     }
 
+    function isValidParametrosColombia(data) {
+      return hasOnlyAllowedFields([
+          'anio', 'uvt', 'gmfExemptUvt', 'rentaIngresosUvt',
+          'rentaPatrimonioUvt', 'cdtWithholdingPct', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'anio', 'uvt', 'gmfExemptUvt', 'rentaIngresosUvt',
+          'rentaPatrimonioUvt', 'cdtWithholdingPct', 'updatedAt'
+        ]) &&
+        data.anio is int &&
+        data.anio >= 2020 &&
+        data.anio <= 2100 &&
+        data.uvt is number &&
+        data.uvt >= 1000 &&
+        data.uvt <= 100000000 &&
+        data.gmfExemptUvt is number &&
+        data.gmfExemptUvt >= 0 &&
+        data.gmfExemptUvt <= 1000000 &&
+        data.rentaIngresosUvt is number &&
+        data.rentaIngresosUvt >= 0 &&
+        data.rentaIngresosUvt <= 1000000 &&
+        data.rentaPatrimonioUvt is number &&
+        data.rentaPatrimonioUvt >= 0 &&
+        data.rentaPatrimonioUvt <= 1000000 &&
+        data.cdtWithholdingPct is number &&
+        data.cdtWithholdingPct >= 0 &&
+        data.cdtWithholdingPct <= 100 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // 1. Content Collections (Public Read, Admin-Only Write)
     // ===============================================================
@@ -188,7 +232,20 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // 6. Default Deny
+    // 6. Global Site & Calculator Config (Public Read, Admin Write)
+    // ===============================================================
+
+    match /config/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && (
+        docId != 'parametros_colombia' ||
+        isValidParametrosColombia(request.resource.data)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // 7. Default Deny
     // ===============================================================
 
     match /{document=**} {

@@ -108,3 +108,321 @@
     color: #60a5fa;
     border: 1px solid rgba(59, 130, 246, 0.3);
 }
+
+/* ─── Auditor de Salud SEO (AdSense) ─────────────────────────────── */
+.seo-audit-panel {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--glass-border);
+}
+
+.seo-audit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.seo-health-bar-wrap {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.seo-health-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #10b981);
+    transition: width 0.4s ease;
+}
+
+.seo-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+}
+
+.seo-filter-btn {
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.seo-filter-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--text-main);
+}
+
+.seo-filter-btn.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+}
+
+.seo-audit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.seo-audit-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+}
+
+.seo-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.seo-pill-err  { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+.seo-pill-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+.seo-pill-info { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+.seo-pill-ok   { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+/* ─── Vista Previa SERP (Google) y Contadores ────────────────────── */
+.label-with-counter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.label-with-counter label {
+    margin-bottom: 0;
+}
+
+.char-counter {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-muted);
+}
+
+.char-counter.is-ok   { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+.char-counter.is-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+.char-counter.is-over { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+
+.serp-preview-card {
+    margin: 0.75rem 0 1.5rem;
+    padding: 1rem 1.2rem;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--glass-border);
+}
+
+.serp-preview-header {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.serp-site-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.3rem;
+}
+
+.serp-favicon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #1e293b;
+}
+
+.serp-site-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.2;
+}
+
+.serp-url {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    word-break: break-all;
+}
+
+.serp-title {
+    font-size: 1.12rem;
+    font-weight: 600;
+    color: #8ab4f8;
+    line-height: 1.3;
+    margin: 0.25rem 0 0.3rem;
+}
+
+.serp-desc {
+    font-size: 0.86rem;
+    color: #cbd5e1;
+    line-height: 1.45;
+    margin: 0;
+}
+
+html.theme-light .serp-preview-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+html.theme-light .serp-title {
+    color: #1a0dab;
+}
+
+html.theme-light .serp-desc {
+    color: #4d5156;
+}
+
+/* ─── Barra de Pestañas del Panel Admin ──────────────────────────── */
+.admin-tabs-bar {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.55rem;
+    border-radius: 14px;
+    position: sticky;
+    top: 76px;
+    z-index: 90;
+    backdrop-filter: blur(14px);
+}
+
+.admin-tab-btn {
+    flex: 1 1 auto;
+    min-width: 120px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-tab-btn:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.admin-tab-btn.active {
+    background: var(--primary-color);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+}
+
+.admin-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+/* ─── Tarjetas de Mensajes y Suscriptores ────────────────────────── */
+.msg-card {
+    background: rgba(255, 255, 255, 0.025);
+    padding: 1.35rem;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    transition: border-color 0.2s ease;
+}
+
+.msg-card.is-unread {
+    border-left: 4px solid var(--primary-color);
+    background: rgba(59, 130, 246, 0.06);
+}
+
+.msg-actions {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--glass-border);
+}
+
+.sub-card {
+    background: rgba(255, 255, 255, 0.025);
+    padding: 0.9rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.sub-card.is-inactive {
+    opacity: 0.68;
+}
+
+.toolbar-inline {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 640px) {
+    .admin-tabs-bar {
+        position: static;
+    }
+    .admin-tab-btn {
+        min-width: calc(50% - 0.3rem);
+        font-size: 0.82rem;
+        padding: 0.55rem 0.6rem;
+    }
+}

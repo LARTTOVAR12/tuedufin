@@ -46,4 +46,4 @@ npm run deploy
 npm run deploy:all
 ```
 
-> **Nota:** Después de publicar o editar artículos desde `admin.html`, ejecuta `npm run deploy` para actualizar los archivos estáticos en `/articulos/`, `index.html` y `sitemap.xml`.
+> **Nota:** Después de publicar o editar artículos desde `admin.html`, ejecuta `npm run deploy` o dispara el workflow `.github/workflows/deploy-hosting.yml` en GitHub Actions (requiere el secreto `FIREBASE_SERVICE_ACCOUNT_EDUFIN_APP_2026LT` en GitHub → Settings → Secrets → Actions).

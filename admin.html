@@ -224,14 +224,42 @@
             </form>
         </section>
 
+        <!-- Navegación por Pestañas del Panel Admin -->
+        <nav id="adminTabsBar" class="glass-card admin-tabs-bar hidden" aria-label="Secciones del panel de administración">
+            <button type="button" class="admin-tab-btn active" data-admin-tab="metrics">
+                <i class="fa-solid fa-chart-column"></i> Resumen y SEO
+            </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="create">
+                <i class="fa-solid fa-plus-circle"></i> Crear
+            </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="edit">
+                <i class="fa-solid fa-pen-to-square"></i> Artículos
+            </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="messages">
+                <i class="fa-solid fa-envelope-open-text"></i> Mensajes
+                <span id="unreadMessagesBadge" class="admin-tab-badge hidden">0</span>
+            </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="subscribers">
+                <i class="fa-solid fa-users"></i> Boletín
+            </button>
+        </nav>
+
         <!-- Dashboard de Métricas del Sitio -->
-        <section id="adminMetricsSection" class="glass-card dashboard-box hidden" style="margin-bottom: 2rem;">
+        <section id="adminMetricsSection" class="glass-card dashboard-box hidden">
             <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                 <div>
                     <h2><i class="fa-solid fa-chart-column" style="color: var(--primary-color);"></i> Resumen General de TuEduFin</h2>
                     <p class="text-muted">Métricas en tiempo real de contenido, migración a Cloudinary y audiencia.</p>
                 </div>
-                <button type="button" id="btnRefreshMetrics" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" id="btnBackupJson" class="btn btn-sm" style="background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.32);" title="Exportar toda la base de datos Firestore en JSON">
+                        <i class="fa-solid fa-download"></i> Backup JSON
+                    </button>
+                    <a href="https://github.com/LARTTOVAR12/tuedufin/actions/workflows/deploy-hosting.yml" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background: rgba(139,92,246,0.16); color: #a78bfa; border: 1px solid rgba(139,92,246,0.32); text-decoration: none;" title="Abrir GitHub Actions para regenerar artículos y desplegar">
+                        <i class="fa-solid fa-rocket"></i> Deploy SSG
+                    </a>
+                    <button type="button" id="btnRefreshMetrics" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+                </div>
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
                 <div style="background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.22); border-radius: 12px; padding: 1.1rem;">
@@ -252,7 +280,79 @@
                 <div style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.22); border-radius: 12px; padding: 1.1rem;">
                     <div class="text-muted" style="font-size:0.82rem;">✉️ Mensajes de Contacto</div>
                     <div id="metricMessagesCount" style="font-size:1.8rem; font-weight:800; color:#fbbf24; margin:0.25rem 0;">—</div>
-                    <div class="text-muted" style="font-size:0.75rem;">Recibidos vía formulario</div>
+                    <div id="metricMessagesUnread" class="text-muted" style="font-size:0.75rem;">Recibidos vía formulario</div>
+                </div>
+            </div>
+
+            <!-- Auditor de Salud SEO (AdSense) -->
+            <div class="seo-audit-panel">
+                <div class="seo-audit-header">
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-main);">
+                            <i class="fa-solid fa-stethoscope" style="color: #34d399;"></i> Auditor de Salud SEO y AdSense
+                        </h3>
+                        <p id="seoAuditSummary" class="text-muted" style="font-size: 0.83rem; margin: 0.2rem 0 0;">Analizando artículos publicados...</p>
+                    </div>
+                    <span id="seoHealthScoreBadge" class="seo-pill seo-pill-info">Analizando...</span>
+                </div>
+                <div class="seo-health-bar-wrap">
+                    <div id="seoHealthBar" class="seo-health-bar"></div>
+                </div>
+                <div id="seoAuditFilters" class="seo-filter-row">
+                    <button type="button" class="seo-filter-btn active" data-seo-filter="issues">⚠️ Con alertas (<span id="seoCountIssues">0</span>)</button>
+                    <button type="button" class="seo-filter-btn" data-seo-filter="short">📏 Cortos (<span id="seoCountShort">0</span>)</button>
+                    <button type="button" class="seo-filter-btn" data-seo-filter="image">🖼️ Sin Cloudinary (<span id="seoCountImage">0</span>)</button>
+                    <button type="button" class="seo-filter-btn" data-seo-filter="meta">📝 Meta desc. (<span id="seoCountMeta">0</span>)</button>
+                    <button type="button" class="seo-filter-btn" data-seo-filter="headings">📑 Sin H2/H3 (<span id="seoCountHeadings">0</span>)</button>
+                    <button type="button" class="seo-filter-btn" data-seo-filter="slug">🔗 Sin slug (<span id="seoCountSlug">0</span>)</button>
+                    <button type="button" class="seo-filter-btn" data-seo-filter="ok">✅ Listos (<span id="seoCountOk">0</span>)</button>
+                </div>
+                <div id="seoAuditList" class="seo-audit-list">
+                    <p class="text-muted" style="font-size: 0.85rem;">Cargando auditoría SEO...</p>
+                </div>
+            </div>
+
+            <!-- Parámetros Globales de Calculadoras (Colombia) -->
+            <div class="seo-audit-panel">
+                <div class="seo-audit-header">
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-main);">
+                            <i class="fa-solid fa-sliders" style="color: var(--accent-color);"></i> Parámetros Tributarios de Calculadoras (Colombia)
+                        </h3>
+                        <p class="text-muted" style="font-size: 0.83rem; margin: 0.2rem 0 0;">Actualiza UVT, topes DIAN y retención CDT aquí; <code>calculadoras.html</code> los leerá automáticamente.</p>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="cfgAnio">Año Fiscal</label>
+                        <input type="number" id="cfgAnio" class="glass-input" value="2026" min="2024" max="2035" style="padding: 0.65rem 0.85rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="cfgUvt">Valor 1 UVT (COP)</label>
+                        <input type="number" id="cfgUvt" class="glass-input" value="52374" min="1000" step="1" style="padding: 0.65rem 0.85rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="cfgGmfUvt">Tope 4×1000 (UVT)</label>
+                        <input type="number" id="cfgGmfUvt" class="glass-input" value="350" min="1" step="1" style="padding: 0.65rem 0.85rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="cfgRentaIngresosUvt">Renta Ingresos (UVT)</label>
+                        <input type="number" id="cfgRentaIngresosUvt" class="glass-input" value="1400" min="1" step="1" style="padding: 0.65rem 0.85rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="cfgRentaPatrimonioUvt">Renta Patrimonio (UVT)</label>
+                        <input type="number" id="cfgRentaPatrimonioUvt" class="glass-input" value="4500" min="1" step="1" style="padding: 0.65rem 0.85rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="cfgCdtRetencion">Retención CDT (%)</label>
+                        <input type="number" id="cfgCdtRetencion" class="glass-input" value="4" min="0" max="35" step="0.1" style="padding: 0.65rem 0.85rem;">
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; margin-top: 1rem;">
+                    <button type="button" id="btnSaveConfig" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar Parámetros
+                    </button>
+                    <span id="cfgSaveStatus" class="text-muted" style="font-size: 0.83rem;"></span>
                 </div>
             </div>
         </section>
@@ -294,7 +394,10 @@
                 <div id="baseFields" class="hidden">
                     <h3 style="color: var(--accent-color); margin-bottom: 1rem; margin-top: 1.5rem;">Campos Base</h3>
                     <div class="form-group">
-                        <label for="postTitle">Título Principal</label>
+                        <div class="label-with-counter">
+                            <label for="postTitle">Título Principal</label>
+                            <span id="postTitleCount" class="char-counter">0 / 60</span>
+                        </div>
                         <input type="text" id="postTitle" class="glass-input" placeholder="Llamativo para atraer clics. Ej: Inflación baja al 4%">
                     </div>
                     <div class="form-group" id="slugContainer">
@@ -304,11 +407,27 @@
                     <div class="form-group" id="imageContainer">
                         <label for="postImage">Imagen de Portada</label>
                         <input type="file" id="postImage" accept="image/*" class="glass-input">
-                        <p class="text-muted" style="font-size: 0.8rem; margin-top: 5px;">Sube una imagen desde tu PC o deja vacío para usar default.</p>
+                        <p class="text-muted" style="font-size: 0.8rem; margin-top: 5px;">Se redimensiona y comprime automáticamente a <strong>WebP</strong> antes de subir a Cloudinary.</p>
                     </div>
                     <div class="form-group" id="metaContainer">
-                        <label for="postMeta">Meta-Descripción SEO</label>
-                        <textarea id="postMeta" class="glass-input" rows="2" maxlength="160" placeholder="Máx 160 caracteres. El texto corto que leerá Google..."></textarea>
+                        <div class="label-with-counter">
+                            <label for="postMeta">Meta-Descripción SEO</label>
+                            <span id="postMetaCount" class="char-counter">0 / 160</span>
+                        </div>
+                        <textarea id="postMeta" class="glass-input" rows="2" maxlength="160" placeholder="Ideal 120-160 caracteres. El texto corto que leerá Google..."></textarea>
+                    </div>
+                    <!-- Vista Previa SERP Google (Crear) -->
+                    <div id="createSerpPreview" class="serp-preview-card">
+                        <div class="serp-preview-header"><i class="fa-brands fa-google"></i> Vista previa en Google (SERP)</div>
+                        <div class="serp-site-row">
+                            <img src="favicon.png" alt="" class="serp-favicon">
+                            <div>
+                                <div class="serp-site-name">TuEduFin</div>
+                                <div id="createSerpUrl" class="serp-url">https://tuedufin.com › articulos › tu-articulo.html</div>
+                            </div>
+                        </div>
+                        <div id="createSerpTitle" class="serp-title">Título del artículo - TuEduFin</div>
+                        <p id="createSerpDesc" class="serp-desc">Escribe una meta-descripción clara de 120 a 160 caracteres para mejorar el CTR en Google.</p>
                     </div>
                     <div class="form-group" id="tagsContainer">
                         <label for="postBadge">Etiquetas / Tags</label>
@@ -539,8 +658,22 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="editTitle">Título Principal</label>
+                    <div class="label-with-counter">
+                        <label for="editTitle">Título Principal</label>
+                        <span id="editTitleCount" class="char-counter">0 / 60</span>
+                    </div>
                     <input type="text" id="editTitle" class="glass-input">
+                </div>
+
+                <div class="form-group" id="editSlugGroup">
+                    <label for="editSlug">Slug / URL Amigable</label>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <input type="text" id="editSlug" class="glass-input" placeholder="ej: mejores-tasas-cdt-colombia-2026">
+                        <button type="button" id="btnRegenEditSlug" class="btn btn-sm" style="background: rgba(255,255,255,0.08); white-space: nowrap;" title="Regenerar slug desde el título">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto
+                        </button>
+                    </div>
+                    <small class="text-muted">Solo cámbialo si la URL aún no está posicionada; al correr <code>npm run deploy</code> se genera la nueva ruta.</small>
                 </div>
 
                 <div class="form-group">
@@ -549,15 +682,32 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="editExcerpt">Meta-Descripción SEO / Extracto</label>
+                    <div class="label-with-counter">
+                        <label for="editExcerpt">Meta-Descripción SEO / Extracto</label>
+                        <span id="editExcerptCount" class="char-counter">0 / 160</span>
+                    </div>
                     <textarea id="editExcerpt" class="glass-input" rows="2" maxlength="160"></textarea>
+                </div>
+
+                <!-- Vista Previa SERP Google (Editar) -->
+                <div id="editSerpPreview" class="serp-preview-card">
+                    <div class="serp-preview-header"><i class="fa-brands fa-google"></i> Vista previa en Google (SERP)</div>
+                    <div class="serp-site-row">
+                        <img src="favicon.png" alt="" class="serp-favicon">
+                        <div>
+                            <div class="serp-site-name">TuEduFin</div>
+                            <div id="editSerpUrl" class="serp-url">https://tuedufin.com › articulos › tu-articulo.html</div>
+                        </div>
+                    </div>
+                    <div id="editSerpTitle" class="serp-title">Título del artículo - TuEduFin</div>
+                    <p id="editSerpDesc" class="serp-desc">Escribe una meta-descripción clara de 120 a 160 caracteres para mejorar el CTR en Google.</p>
                 </div>
 
                 <div class="form-group">
                     <label for="editImage">Nueva Imagen de Portada (Cloudinary — opcional)</label>
                     <p id="editCurrentImageInfo" class="text-muted" style="font-size: 0.85rem; margin-bottom: 0.5rem;"></p>
                     <input type="file" id="editImage" class="glass-input" accept="image/*">
-                    <small class="text-muted">Si seleccionas una imagen, se subirá a Cloudinary y reemplazará la portada actual (máx. 5 MB).</small>
+                    <small class="text-muted">Si seleccionas una imagen, se comprimirá automáticamente a <strong>WebP</strong> y se subirá a Cloudinary.</small>
                 </div>
 
                 <!-- Campos extra: Noticias -->
@@ -716,13 +866,18 @@
         </section>
 
         <!-- Panel de Mensajes de Contacto -->
-        <section id="mensajesSection" class="glass-card dashboard-box hidden" style="margin-top: 2rem;">
-            <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <section id="mensajesSection" class="glass-card dashboard-box hidden">
+            <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                 <div>
                     <h2><i class="fa-solid fa-envelope-open-text" style="color: var(--accent-color);"></i> Mensajes de Contacto</h2>
-                    <p class="text-muted">Personas que te han escrito a través del formulario.</p>
+                    <p id="mensajesSummaryText" class="text-muted">Personas que te han escrito a través del formulario.</p>
                 </div>
                 <button id="btnLoadMensajes" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate-right"></i> Refrescar</button>
+            </div>
+            <div id="msgFilterRow" class="seo-filter-row" style="margin-bottom: 1.25rem;">
+                <button type="button" class="seo-filter-btn active" data-msg-filter="all">Todos (<span id="msgCountAll">0</span>)</button>
+                <button type="button" class="seo-filter-btn" data-msg-filter="unread">🔵 Sin leer (<span id="msgCountUnread">0</span>)</button>
+                <button type="button" class="seo-filter-btn" data-msg-filter="read">✅ Leídos (<span id="msgCountRead">0</span>)</button>
             </div>
             <div id="mensajesContainer" style="display: grid; gap: 1rem;">
                 <!-- Aquí se inyectarán los mensajes -->
@@ -731,7 +886,7 @@
         </section>
 
         <!-- Panel de Suscriptores -->
-        <section id="suscripcionesSection" class="glass-card dashboard-box hidden" style="margin-top: 2rem;">
+        <section id="suscripcionesSection" class="glass-card dashboard-box hidden">
             <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                 <div>
                     <h2><i class="fa-solid fa-users" style="color: var(--accent-color);"></i> Suscriptores Newsletter</h2>
@@ -754,11 +909,17 @@
                 <!-- Plantillas -->
                 <div class="form-group" style="margin-bottom: 1.5rem;">
                     <label for="templateSelector"><i class="fa-solid fa-bookmark"></i> Plantillas Guardadas</label>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <select id="templateSelector" class="glass-input" style="flex: 1; cursor: pointer;">
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                        <select id="templateSelector" class="glass-input" style="flex: 1; min-width: 220px; cursor: pointer;">
                             <option value="">-- Redactar desde cero --</option>
                             <!-- Se cargan dinamicamente -->
                         </select>
+                        <button type="button" id="btnActualizarPlantilla" class="btn btn-sm hidden" style="background: rgba(59,130,246,0.16); color: #60a5fa; border: 1px solid rgba(59,130,246,0.32);" title="Guardar cambios sobre esta plantilla">
+                            <i class="fa-solid fa-floppy-disk"></i> Actualizar
+                        </button>
+                        <button type="button" id="btnEliminarPlantilla" class="btn btn-sm hidden" style="background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.32);" title="Eliminar plantilla seleccionada">
+                            <i class="fa-solid fa-trash-can"></i> Eliminar
+                        </button>
                     </div>
                 </div>
 
@@ -780,13 +941,21 @@
                         <i class="fa-solid fa-eye"></i> Previsualizar
                     </button>
                     <button id="btnGuardarPlantilla" class="btn btn-secondary" style="flex: 1; min-width: 200px; background: rgba(255,255,255,0.05); color: var(--text-color); border: 1px solid var(--glass-border);">
-                        <i class="fa-solid fa-save"></i> Guardar Plantilla
+                        <i class="fa-solid fa-save"></i> Guardar como Nueva
                     </button>
                 </div>
             </div>
 
             <h3 style="margin-bottom: 1rem; font-size: 1.1rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.5rem;">Lista de Registros</h3>
-            <div id="suscriptoresContainer" style="display: grid; gap: 0.5rem;">
+            <div class="toolbar-inline">
+                <input type="search" id="subSearchInput" class="glass-input" placeholder="Buscar por correo u origen..." style="flex: 1; min-width: 220px; padding: 0.65rem 0.9rem;">
+                <select id="subFilterStatus" class="glass-input" style="width: auto; min-width: 170px; padding: 0.65rem 0.9rem; cursor: pointer;">
+                    <option value="all">Todos los estados</option>
+                    <option value="active">Solo activos</option>
+                    <option value="inactive">Solo bajas</option>
+                </select>
+            </div>
+            <div id="suscriptoresContainer" style="display: grid; gap: 0.6rem;">
                 <!-- Aquí se inyectarán los suscriptores -->
                 <p class="text-muted">Cargando...</p>
             </div>
@@ -839,6 +1008,6 @@
     <!-- Firebase SDKs y Script Principal -->
     <script type="module" src="js/firebase-config.js"></script>
     <script type="module" src="js/ui-enhancements.js"></script>
-    <script type="module" src="js/admin.js?v=20261213f"></script>
+    <script type="module" src="js/admin.js?v=20261218"></script>
 </body>
 </html>

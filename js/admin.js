@@ -1,7 +1,7 @@
 import { db } from './firebase-config.js';
 import { sanitizeHtml } from './sanitize.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
-import { collection, addDoc, getDoc, doc, updateDoc, deleteDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+import { collection, addDoc, getDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 const auth = getAuth();
 
 // Configuración de Cloudinary mantenida únicamente en el panel admin (no en páginas públicas).
@@ -12,16 +12,100 @@ const CLOUDINARY_CONFIG = {
     folder: "tuedufin"
 };
 
-async function uploadImageToCloudinary(file) {
+function formatBytesKB(bytes) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+async function compressImageToWebP(file, { maxWidth = 1200, quality = 0.82 } = {}) {
+    // Conservar GIFs animados y SVGs sin rasterizar
+    if (!file || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+        return file;
+    }
+
+    let width = 0;
+    let height = 0;
+    let drawable = null;
+    let cleanup = null;
+
+    try {
+        if (typeof createImageBitmap === 'function') {
+            const bitmap = await createImageBitmap(file);
+            width = bitmap.width;
+            height = bitmap.height;
+            drawable = bitmap;
+            cleanup = () => bitmap.close();
+        } else {
+            const objectUrl = URL.createObjectURL(file);
+            const img = await new Promise((resolve, reject) => {
+                const el = new Image();
+                el.onload = () => resolve(el);
+                el.onerror = reject;
+                el.src = objectUrl;
+            });
+            width = img.naturalWidth || img.width;
+            height = img.naturalHeight || img.height;
+            drawable = img;
+            cleanup = () => URL.revokeObjectURL(objectUrl);
+        }
+
+        if (!width || !height) return file;
+
+        const needsResize = width > maxWidth;
+        const targetW = needsResize ? maxWidth : width;
+        const targetH = needsResize ? Math.round((height * maxWidth) / width) : height;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return file;
+        ctx.drawImage(drawable, 0, 0, targetW, targetH);
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+        if (!blob || blob.type !== 'image/webp') return file;
+
+        // Usar WebP si ahorra peso o si se redimensionó
+        if (blob.size < file.size || needsResize) {
+            const baseName = (file.name || 'imagen').replace(/\.[^.]+$/, '');
+            return new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: Date.now() });
+        }
+        return file;
+    } catch (err) {
+        console.warn('Compresión WebP omitida, subiendo archivo original:', err);
+        return file;
+    } finally {
+        if (cleanup) cleanup();
+    }
+}
+
+async function uploadImageToCloudinary(file, onStatus) {
     if (!file.type || !file.type.startsWith('image/')) {
         throw new Error('El archivo seleccionado no es una imagen válida.');
     }
-    if (file.size > 5 * 1024 * 1024) {
-        throw new Error('La imagen supera el límite de 5 MB.');
+    if (file.size > 20 * 1024 * 1024) {
+        throw new Error('La imagen original supera el máximo permitido de 20 MB.');
+    }
+
+    if (typeof onStatus === 'function') {
+        onStatus('Optimizando imagen a WebP...');
+    }
+    const optimizedFile = await compressImageToWebP(file);
+
+    if (optimizedFile.size > 5 * 1024 * 1024) {
+        throw new Error('La imagen optimizada aún supera el límite de 5 MB.');
+    }
+
+    const savingsMsg = optimizedFile !== file
+        ? `WebP (${formatBytesKB(file.size)} → ${formatBytesKB(optimizedFile.size)})`
+        : formatBytesKB(file.size);
+    console.info(`[Cloudinary] Subiendo ${optimizedFile.name}: ${savingsMsg}`);
+    if (typeof onStatus === 'function') {
+        onStatus(`Subiendo ${savingsMsg} a Cloudinary...`);
     }
 
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', optimizedFile);
     formData.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
     if (CLOUDINARY_CONFIG.folder) {
         formData.append('folder', CLOUDINARY_CONFIG.folder);
@@ -81,6 +165,42 @@ function slugifyAdmin(str) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .slice(0, 80);
+}
+
+function updateCharCounter(el, len, minOk, maxOk) {
+    if (!el) return;
+    el.textContent = `${len} / ${maxOk}`;
+    el.classList.remove('is-ok', 'is-warn', 'is-over');
+    if (len === 0) return;
+    if (len > maxOk) el.classList.add('is-over');
+    else if (len >= minOk) el.classList.add('is-ok');
+    else el.classList.add('is-warn');
+}
+
+function updateSerpPreview(mode = 'create') {
+    const isEdit = mode === 'edit';
+    const titleVal = (document.getElementById(isEdit ? 'editTitle' : 'postTitle')?.value || '').trim();
+    const slugVal  = (document.getElementById(isEdit ? 'editSlug' : 'postSlug')?.value || '').trim();
+    const metaVal  = (document.getElementById(isEdit ? 'editExcerpt' : 'postMeta')?.value || '').trim();
+
+    updateCharCounter(document.getElementById(isEdit ? 'editTitleCount' : 'postTitleCount'), titleVal.length, 30, 60);
+    updateCharCounter(document.getElementById(isEdit ? 'editExcerptCount' : 'postMetaCount'), metaVal.length, 110, 160);
+
+    const effectiveSlug = slugifyAdmin(slugVal) || slugifyAdmin(titleVal) || 'tu-articulo';
+    const urlEl   = document.getElementById(isEdit ? 'editSerpUrl' : 'createSerpUrl');
+    const titleEl = document.getElementById(isEdit ? 'editSerpTitle' : 'createSerpTitle');
+    const descEl  = document.getElementById(isEdit ? 'editSerpDesc' : 'createSerpDesc');
+
+    if (urlEl) {
+        urlEl.textContent = `https://tuedufin.com › articulos › ${effectiveSlug}.html`;
+    }
+    if (titleEl) {
+        const displayTitle = titleVal ? `${titleVal} - TuEduFin` : 'Título del artículo - TuEduFin';
+        titleEl.textContent = displayTitle.length > 68 ? `${displayTitle.slice(0, 65)}...` : displayTitle;
+    }
+    if (descEl) {
+        descEl.textContent = metaVal || 'Escribe una meta-descripción clara de 120 a 160 caracteres para mejorar el CTR en Google.';
+    }
 }
 
 let draftTimer = null;
@@ -455,10 +575,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const postSlugInput = document.getElementById('postSlug');
     postSlugInput?.addEventListener('input', () => {
         slugManuallyEdited = postSlugInput.value.trim().length > 0;
+        updateSerpPreview('create');
     });
     postTitleInput?.addEventListener('input', () => {
         if (!slugManuallyEdited && postSlugInput) {
             postSlugInput.value = slugifyAdmin(postTitleInput.value);
+        }
+        updateSerpPreview('create');
+    });
+    document.getElementById('postMeta')?.addEventListener('input', () => updateSerpPreview('create'));
+
+    // SERP en vivo y botón regenerar slug en modo Edición
+    ['editTitle', 'editSlug', 'editExcerpt'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => updateSerpPreview('edit'));
+    });
+    document.getElementById('btnRegenEditSlug')?.addEventListener('click', () => {
+        const titleVal = document.getElementById('editTitle')?.value || '';
+        const slugEl = document.getElementById('editSlug');
+        if (slugEl && titleVal.trim()) {
+            slugEl.value = slugifyAdmin(titleVal);
+            updateSerpPreview('edit');
         }
     });
 
@@ -500,6 +636,7 @@ document.addEventListener("DOMContentLoaded", () => {
             slugManuallyEdited = Boolean(draft.slug);
             document.getElementById('draftBanner')?.classList.add('hidden');
             updatePublishWordMeter();
+            updateSerpPreview('create');
         } catch (_) {}
     });
     document.getElementById('btnDiscardDraft')?.addEventListener('click', clearSavedDraft);
@@ -582,33 +719,64 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
+const ADMIN_TAB_STORAGE_KEY = 'tuedufin_admin_tab';
+const ADMIN_TAB_SECTIONS = {
+    metrics: 'adminMetricsSection',
+    create: 'dashboardSection',
+    edit: 'editSection',
+    messages: 'mensajesSection',
+    subscribers: 'suscripcionesSection'
+};
+
+function switchAdminTab(tabKey = 'metrics') {
+    const validKey = ADMIN_TAB_SECTIONS[tabKey] ? tabKey : 'metrics';
+    Object.entries(ADMIN_TAB_SECTIONS).forEach(([key, secId]) => {
+        document.getElementById(secId)?.classList.toggle('hidden', key !== validKey);
+    });
+    document.querySelectorAll('#adminTabsBar .admin-tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.adminTab === validKey);
+    });
+    try {
+        sessionStorage.setItem(ADMIN_TAB_STORAGE_KEY, validKey);
+    } catch (_) {}
+}
+
+document.getElementById('adminTabsBar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.admin-tab-btn');
+    if (!btn) return;
+    switchAdminTab(btn.dataset.adminTab);
+});
+
 onAuthStateChanged(auth, (user) => {
     if (user) {
         // Usuario logueado
         loginSection.classList.add('hidden');
-        document.getElementById('adminMetricsSection')?.classList.remove('hidden');
-        dashboardSection.classList.remove('hidden');
-        document.getElementById('editSection')?.classList.remove('hidden');
-        document.getElementById('mensajesSection')?.classList.remove('hidden');
-        document.getElementById('suscripcionesSection')?.classList.remove('hidden');
+        document.getElementById('adminTabsBar')?.classList.remove('hidden');
         btnLogout.classList.remove('hidden');
+
+        let initialTab = 'metrics';
+        try {
+            const savedTab = sessionStorage.getItem(ADMIN_TAB_STORAGE_KEY);
+            if (savedTab && ADMIN_TAB_SECTIONS[savedTab]) initialTab = savedTab;
+        } catch (_) {}
+        switchAdminTab(initialTab);
         
         cargarMensajes();
         cargarSuscriptores();
         if (typeof cargarMetricasDashboard === 'function') cargarMetricasDashboard();
         if (typeof cargarListaArticulos === 'function') cargarListaArticulos();
         if (typeof cargarPlantillas === 'function') cargarPlantillas();
+        if (typeof cargarConfigParametros === 'function') cargarConfigParametros();
     } else {
         // No hay usuario
         loginSection.classList.remove('hidden');
-        document.getElementById('adminMetricsSection')?.classList.add('hidden');
-        dashboardSection.classList.add('hidden');
-        document.getElementById('editSection')?.classList.add('hidden');
+        document.getElementById('adminTabsBar')?.classList.add('hidden');
+        Object.values(ADMIN_TAB_SECTIONS).forEach((secId) => {
+            document.getElementById(secId)?.classList.add('hidden');
+        });
         if (typeof resetEditForm === 'function' && document.getElementById('editFormWrapper')) {
             resetEditForm();
         }
-        document.getElementById('mensajesSection')?.classList.add('hidden');
-        document.getElementById('suscripcionesSection')?.classList.add('hidden');
         btnLogout.classList.add('hidden');
     }
 });
@@ -682,6 +850,7 @@ postType.addEventListener('change', (e) => {
             metaContainer.classList.add('hidden');
             tagsContainer.classList.add('hidden');
             richGroup?.classList.add('hidden');
+            document.getElementById('createSerpPreview')?.classList.add('hidden');
             document.querySelector('label[for="postTitle"]').textContent = "Título Interno (Solo ref)";
             document.getElementById('postTitle').required = false;
         } else {
@@ -690,11 +859,13 @@ postType.addEventListener('change', (e) => {
             metaContainer.classList.remove('hidden');
             tagsContainer.classList.remove('hidden');
             richGroup?.classList.remove('hidden');
+            document.getElementById('createSerpPreview')?.classList.remove('hidden');
             if (richLabel && richLabels[type]) richLabel.textContent = richLabels[type];
             document.querySelector('label[for="postTitle"]').textContent = "Título Principal";
             document.getElementById('postTitle').required = true;
         }
         updatePublishWordMeter();
+        updateSerpPreview('create');
     } else {
         document.getElementById('publishWordMeter')?.classList.add('hidden');
     }
@@ -738,12 +909,13 @@ contentForm.addEventListener('submit', async (e) => {
         data.badge = badgeValue;
         data.tags = badgeValue;
         
-        // Manejar subida de imagen vía Cloudinary
+        // Manejar subida de imagen vía Cloudinary (con compresión automática a WebP)
         const imageFile = document.getElementById('postImage').files[0];
         if (imageFile) {
             try {
-                publishStatus.textContent = "Subiendo imagen a Cloudinary...";
-                data.imageUrl = await uploadImageToCloudinary(imageFile);
+                data.imageUrl = await uploadImageToCloudinary(imageFile, (msg) => {
+                    publishStatus.textContent = msg;
+                });
             } catch (err) {
                 console.error("Error al subir imagen a Cloudinary:", err);
                 publishStatus.textContent = "Error subiendo la imagen, usando default...";
@@ -807,7 +979,7 @@ contentForm.addEventListener('submit', async (e) => {
         await addDoc(collection(db, type), data);
         
         // Exito
-        publishStatus.textContent = "¡Contenido publicado con éxito! 🎉";
+        publishStatus.textContent = "¡Contenido publicado en Firestore! Ejecuta \"npm run deploy\" para actualizar los HTML estáticos y el sitemap. 🎉";
         publishStatus.className = "status-msg status-success";
         
         // Limpiar formulario, borrador y reiniciar state visual
@@ -816,6 +988,8 @@ contentForm.addEventListener('submit', async (e) => {
         contentForm.reset();
         if (noticiaQuill) noticiaQuill.root.innerHTML = '';
         postType.dispatchEvent(new Event('change'));
+        cargarMetricasDashboard();
+        cargarListaArticulos();
         
     } catch (error) {
         console.error("Error al guardar: ", error);
@@ -898,7 +1072,7 @@ function renderListaArticulos(filtro = '') {
                     </div>
                 </div>
                 <div style="display:flex; gap:0.5rem; align-items:center;">
-                    <a href="articulos/${encodeURIComponent(art.id)}.html" target="_blank" rel="noopener" class="btn" style="padding:0.4rem 0.7rem; font-size:0.82rem; background:rgba(255,255,255,0.08); text-decoration:none;">
+                    <a href="articulos/${encodeURIComponent(slugifyAdmin(art.slug) || slugifyAdmin(art.title) || art.id)}.html" target="_blank" rel="noopener" class="btn" style="padding:0.4rem 0.7rem; font-size:0.82rem; background:rgba(255,255,255,0.08); text-decoration:none;">
                         <i class="fa-solid fa-up-right-from-square"></i> Ver
                     </a>
                     <button type="button" class="btn btn-primary btn-edit-item" data-col="${colSafe}" data-id="${idSafe}" style="padding:0.4rem 0.85rem; font-size:0.82rem;">
@@ -990,6 +1164,8 @@ function toggleEditExtraFields(coleccion) {
     const richGroup = document.getElementById('editRichContentGroup');
     const isTip = coleccion === 'tips';
     richGroup?.classList.toggle('hidden', isTip);
+    document.getElementById('editSlugGroup')?.classList.toggle('hidden', isTip);
+    document.getElementById('editSerpPreview')?.classList.toggle('hidden', isTip);
 
     const labelEl = document.getElementById('editContenidoLabel');
     if (coleccion === 'noticias') {
@@ -1038,10 +1214,13 @@ async function cargarDocumentoParaEditar(coleccion, docId) {
 
         const data = docSnap.data();
         document.getElementById('editTitle').value    = data.title || '';
+        const editSlugEl = document.getElementById('editSlug');
+        if (editSlugEl) editSlugEl.value = data.slug || slugifyAdmin(data.title) || docId;
         document.getElementById('editBadge').value    = data.badge || data.tags || '';
         document.getElementById('editExcerpt').value  = data.metaDesc || data.excerpt || '';
 
         toggleEditExtraFields(coleccion);
+        updateSerpPreview('edit');
 
         if (coleccion === 'noticias') {
             const nf = document.getElementById('editNoticiaFuente');
@@ -1169,6 +1348,11 @@ btnGuardarEdit.addEventListener('click', async () => {
         updatedAt: serverTimestamp()  // ⭐ Fecha de hoy → Google premia el contenido actualizado
     };
 
+    if (editTargetCollection !== 'tips') {
+        const slugClean = slugifyAdmin(document.getElementById('editSlug')?.value || nuevosDatos.title);
+        if (slugClean) nuevosDatos.slug = slugClean;
+    }
+
     // Guardar en los campos correctos según el tipo de colección
     if (editTargetCollection === 'noticias') {
         nuevosDatos.contenido = contenidoEditado;
@@ -1206,8 +1390,9 @@ btnGuardarEdit.addEventListener('click', async () => {
     try {
         const editImageFile = document.getElementById('editImage')?.files?.[0];
         if (editImageFile) {
-            mostrarEditStatus(editSaveStatus, 'Subiendo nueva imagen a Cloudinary...', 'status-loading');
-            nuevosDatos.imageUrl = await uploadImageToCloudinary(editImageFile);
+            nuevosDatos.imageUrl = await uploadImageToCloudinary(editImageFile, (msg) => {
+                mostrarEditStatus(editSaveStatus, msg, 'status-loading');
+            });
             mostrarEditStatus(editSaveStatus, 'Guardando cambios en Firestore...', 'status-loading');
         }
 
@@ -1232,6 +1417,8 @@ function resetEditForm() {
     editSearchStatus.classList.add('hidden');
     editSaveStatus.classList.add('hidden');
     document.getElementById('editDocId').value = '';
+    const editSlugEl = document.getElementById('editSlug');
+    if (editSlugEl) editSlugEl.value = '';
     document.getElementById('editContenido').value = '';
     const editImageInput = document.getElementById('editImage');
     if (editImageInput) editImageInput.value = '';
@@ -1248,20 +1435,160 @@ function mostrarEditStatus(el, msg, cls) {
     el.classList.remove('hidden');
 }
 
-// --- 5. CARGAR MENSAJES DE CONTACTO ---
+// --- 5. CARGAR Y GESTIONAR MENSAJES DE CONTACTO ---
+let cachedMessages = [];
+let activeMsgFilter = 'all';
+
+function updateUnreadMessagesUI() {
+    const total = cachedMessages.length;
+    const unread = cachedMessages.filter(m => !m.leido).length;
+    const read = total - unread;
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    setTxt('msgCountAll', total);
+    setTxt('msgCountUnread', unread);
+    setTxt('msgCountRead', read);
+    setTxt('metricMessagesCount', total);
+
+    const metricUnread = document.getElementById('metricMessagesUnread');
+    if (metricUnread) {
+        metricUnread.textContent = unread > 0 ? `${unread} sin leer` : 'Todos leídos';
+    }
+
+    const badge = document.getElementById('unreadMessagesBadge');
+    if (badge) {
+        badge.textContent = String(unread);
+        badge.classList.toggle('hidden', unread === 0);
+    }
+
+    const summary = document.getElementById('mensajesSummaryText');
+    if (summary) {
+        summary.textContent = unread > 0
+            ? `Tienes ${unread} mensaje${unread === 1 ? '' : 's'} sin leer de ${total} recibidos.`
+            : `Todos los mensajes están al día (${total} en total).`;
+    }
+}
+
+function renderMensajes() {
+    const container = document.getElementById('mensajesContainer');
+    if (!container) return;
+
+    const filtered = cachedMessages.filter(m => {
+        if (activeMsgFilter === 'unread') return !m.leido;
+        if (activeMsgFilter === 'read') return Boolean(m.leido);
+        return true;
+    });
+
+    if (!filtered.length) {
+        const msg = cachedMessages.length === 0
+            ? 'No hay mensajes de contacto aún.'
+            : activeMsgFilter === 'unread'
+                ? '🎉 No tienes mensajes pendientes sin leer.'
+                : 'No hay mensajes en este filtro.';
+        container.innerHTML = `<p class="text-muted">${msg}</p>`;
+        return;
+    }
+
+    let html = '';
+    for (const data of filtered) {
+        const date = data._ms ? new Date(data._ms).toLocaleString('es-CO') : 'Fecha desconocida';
+        const idSafe = escapeHtml(data.id);
+        const nombreSafe = escapeHtml(data.nombre || 'Sin nombre');
+        const emailSafe = escapeHtml(data.email || '');
+        const asuntoSafe = escapeHtml(data.asunto || 'Sin asunto');
+        const mensajeSafe = escapeHtml(data.mensaje || '');
+        const dateSafe = escapeHtml(date);
+        const isRead = Boolean(data.leido);
+        const replyHref = `mailto:${encodeURIComponent(data.email || '')}?subject=${encodeURIComponent('Re: ' + (data.asunto || 'Contacto TuEduFin'))}`;
+
+        html += `
+            <div class="msg-card ${isRead ? '' : 'is-unread'}">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <strong style="color: var(--text-main); font-size: 1.05rem;">${nombreSafe}</strong>
+                            <span class="seo-pill ${isRead ? 'seo-pill-ok' : 'seo-pill-info'}">${isRead ? '✅ Leído' : '🔵 Sin leer'}</span>
+                        </div>
+                        <a href="${replyHref}" style="color: var(--accent-color); font-size: 0.88rem; text-decoration: none;">
+                            <i class="fa-solid fa-envelope" style="margin-right: 5px;"></i>${emailSafe}
+                        </a>
+                    </div>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;"><i class="fa-regular fa-clock"></i> ${dateSafe}</span>
+                </div>
+                <h4 style="margin-top: 0.85rem; margin-bottom: 0.45rem; color: var(--text-main); font-weight: 600;">Asunto: ${asuntoSafe}</h4>
+                <p style="color: var(--text-muted); white-space: pre-wrap; font-size: 0.94rem; line-height: 1.55;">${mensajeSafe}</p>
+                <div class="msg-actions">
+                    <button type="button" class="btn btn-sm btn-msg-toggle-read" data-id="${idSafe}" data-read="${isRead ? 'true' : 'false'}" style="background: rgba(59,130,246,0.14); color: #60a5fa; border: 1px solid rgba(59,130,246,0.28);">
+                        <i class="fa-solid ${isRead ? 'fa-envelope' : 'fa-check-double'}"></i> ${isRead ? 'Marcar sin leer' : 'Marcar leído'}
+                    </button>
+                    <a href="${replyHref}" class="btn btn-sm" style="background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.28); text-decoration: none;">
+                        <i class="fa-solid fa-reply"></i> Responder
+                    </a>
+                    <button type="button" class="btn btn-sm btn-msg-delete" data-id="${idSafe}" data-name="${nombreSafe}" style="background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.28); margin-left: auto;">
+                        <i class="fa-solid fa-trash-can"></i> Eliminar
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    container.innerHTML = html;
+
+    container.querySelectorAll('.btn-msg-toggle-read').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const nextRead = btn.dataset.read !== 'true';
+            btn.disabled = true;
+            try {
+                await updateDoc(doc(db, 'mensajes_contacto', id), { leido: nextRead });
+                const item = cachedMessages.find(m => m.id === id);
+                if (item) item.leido = nextRead;
+                updateUnreadMessagesUI();
+                renderMensajes();
+            } catch (err) {
+                console.error('Error actualizando estado del mensaje:', err);
+                alert('No se pudo actualizar el estado del mensaje.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    container.querySelectorAll('.btn-msg-delete').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const name = btn.dataset.name || 'este remitente';
+            if (!confirm(`¿Eliminar permanentemente el mensaje de ${name}?`)) return;
+            btn.disabled = true;
+            try {
+                await deleteDoc(doc(db, 'mensajes_contacto', id));
+                cachedMessages = cachedMessages.filter(m => m.id !== id);
+                updateUnreadMessagesUI();
+                renderMensajes();
+            } catch (err) {
+                console.error('Error eliminando mensaje:', err);
+                alert('No se pudo eliminar el mensaje.');
+                btn.disabled = false;
+            }
+        });
+    });
+}
+
+document.getElementById('msgFilterRow')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seo-filter-btn');
+    if (!btn) return;
+    activeMsgFilter = btn.dataset.msgFilter || 'all';
+    document.querySelectorAll('#msgFilterRow .seo-filter-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+    });
+    renderMensajes();
+});
+
 async function cargarMensajes() {
     const container = document.getElementById('mensajesContainer');
-    if(!container) return;
+    if (!container) return;
     container.innerHTML = '<p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> Cargando mensajes...</p>';
-    
+
     try {
         const snapshot = await getDocs(collection(db, "mensajes_contacto"));
-        
-        if(snapshot.empty) {
-            container.innerHTML = '<p class="text-muted">No hay mensajes de contacto aún.</p>';
-            return;
-        }
-
         const getMsgTime = (fecha) => {
             if (!fecha) return 0;
             if (typeof fecha.toDate === 'function') return fecha.toDate().getTime();
@@ -1269,37 +1596,16 @@ async function cargarMensajes() {
             return Number.isNaN(parsed) ? 0 : parsed;
         };
 
-        const docsOrdenados = [...snapshot.docs].sort((a, b) => getMsgTime(b.data().fecha) - getMsgTime(a.data().fecha));
-        
-        let html = '';
-        docsOrdenados.forEach(docSnap => {
-            const data = docSnap.data();
-            const msgMs = getMsgTime(data.fecha);
-            const date = msgMs ? new Date(msgMs).toLocaleString('es-CO') : 'Fecha desconocida';
-            const nombreSafe = escapeHtml(data.nombre || 'Sin nombre');
-            const emailSafe = escapeHtml(data.email || '');
-            const asuntoSafe = escapeHtml(data.asunto || 'Sin asunto');
-            const mensajeSafe = escapeHtml(data.mensaje || '');
-            const dateSafe = escapeHtml(date);
-            html += `
-                <div style="background: rgba(255,255,255,0.02); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--glass-border);">
-                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-                        <div>
-                            <strong style="color: var(--text-main); font-size: 1.1rem;">${nombreSafe}</strong> <br>
-                            <a href="mailto:${encodeURIComponent(data.email || '')}" style="color: var(--accent-color); font-size: 0.9rem; text-decoration: none;">
-                                <i class="fa-solid fa-envelope" style="margin-right: 5px;"></i>${emailSafe}
-                            </a>
-                        </div>
-                        <span style="color: var(--text-muted); font-size: 0.8rem;"><i class="fa-regular fa-clock"></i> ${dateSafe}</span>
-                    </div>
-                    <h4 style="margin-top: 1rem; margin-bottom: 0.5rem; color: var(--text-main); font-weight: 600;">Asunto: ${asuntoSafe}</h4>
-                    <p style="color: var(--text-muted); white-space: pre-wrap; font-size: 0.95rem; line-height: 1.5;">${mensajeSafe}</p>
-                </div>
-            `;
-        });
-        container.innerHTML = html;
-        
-    } catch(err) {
+        cachedMessages = snapshot.docs
+            .map(d => {
+                const data = d.data();
+                return { id: d.id, ...data, _ms: getMsgTime(data.fecha) };
+            })
+            .sort((a, b) => b._ms - a._ms);
+
+        updateUnreadMessagesUI();
+        renderMensajes();
+    } catch (err) {
         console.error("Error cargando mensajes", err);
         container.innerHTML = '<p class="error-msg">Error al cargar los mensajes. Revisa tu conexión a Firebase.</p>';
     }
@@ -1307,48 +1613,133 @@ async function cargarMensajes() {
 
 document.getElementById('btnLoadMensajes')?.addEventListener('click', cargarMensajes);
 
-// --- 6. CARGAR SUSCRIPTORES Y EXPORTAR CSV ---
+// --- 6. CARGAR, GESTIONAR SUSCRIPTORES Y EXPORTAR CSV ---
 let cachedSubscribers = [];
+
+function updateSubscriberMetricsUI() {
+    const total = cachedSubscribers.length;
+    const active = cachedSubscribers.filter(s => s.active !== false).length;
+    const inactive = total - active;
+    const activeEl = document.getElementById('metricSubsActive');
+    const totalEl = document.getElementById('metricSubsTotal');
+    if (activeEl) activeEl.textContent = String(active);
+    if (totalEl) totalEl.textContent = `Total: ${total} (${inactive} bajas)`;
+}
+
+function renderSuscriptores() {
+    const container = document.getElementById('suscriptoresContainer');
+    if (!container) return;
+
+    const term = (document.getElementById('subSearchInput')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('subFilterStatus')?.value || 'all';
+
+    const filtrados = cachedSubscribers.filter((s) => {
+        const isActive = s.active !== false;
+        if (statusFilter === 'active' && !isActive) return false;
+        if (statusFilter === 'inactive' && isActive) return false;
+        if (term) {
+            const hay = `${s.email || ''} ${s.source || ''}`.toLowerCase();
+            if (!hay.includes(term)) return false;
+        }
+        return true;
+    });
+
+    const activeTotal = cachedSubscribers.filter(s => s.active !== false).length;
+    const countHeader = `<p style="color: var(--accent-color); font-size: 0.98rem; margin-bottom: 0.5rem;">Mostrando <strong>${filtrados.length}</strong> de <strong>${cachedSubscribers.length}</strong> registrados (${activeTotal} activos)</p>`;
+
+    if (!filtrados.length) {
+        container.innerHTML = countHeader + '<p class="text-muted">No hay suscriptores que coincidan con el filtro.</p>';
+        return;
+    }
+
+    let html = '<div style="display: grid; gap: 0.6rem;">';
+    for (const data of filtrados) {
+        const dateStr = data.subscribedAt && data.subscribedAt.toDate
+            ? new Date(data.subscribedAt.toDate()).toLocaleDateString('es-CO')
+            : 'N/A';
+        const isActive = data.active !== false;
+        const idSafe = escapeHtml(data.id);
+        const emailSafe = escapeHtml(data.email || '');
+        const srcSafe = escapeHtml(data.source || 'Directo');
+        const dateSafe = escapeHtml(dateStr);
+
+        html += `
+            <div class="sub-card ${isActive ? '' : 'is-inactive'}">
+                <div style="flex: 1; min-width: 220px;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                        <strong style="color: var(--text-main); word-break: break-all;">${emailSafe}</strong>
+                        <span class="seo-pill ${isActive ? 'seo-pill-ok' : 'seo-pill-err'}">${isActive ? '✅ Activo' : '⛔ Baja'}</span>
+                    </div>
+                    <span style="color: var(--text-muted); font-size: 0.8rem; display: block; margin-top: 3px;">Suscrito: ${dateSafe} · Vía: ${srcSafe}</span>
+                </div>
+                <div style="display: flex; gap: 0.45rem; align-items: center;">
+                    <button type="button" class="btn btn-sm btn-sub-toggle" data-id="${idSafe}" data-active="${isActive ? 'true' : 'false'}" style="background: rgba(59,130,246,0.14); color: #60a5fa; border: 1px solid rgba(59,130,246,0.28);">
+                        <i class="fa-solid ${isActive ? 'fa-user-slash' : 'fa-user-check'}"></i> ${isActive ? 'Dar de baja' : 'Reactivar'}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-sub-delete" data-id="${idSafe}" data-email="${emailSafe}" style="background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.28);" title="Eliminar suscriptor">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    html += '</div>';
+    container.innerHTML = countHeader + html;
+
+    container.querySelectorAll('.btn-sub-toggle').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const nextActive = btn.dataset.active !== 'true';
+            btn.disabled = true;
+            try {
+                await updateDoc(doc(db, 'suscriptores', id), { active: nextActive });
+                const sub = cachedSubscribers.find(s => s.id === id);
+                if (sub) sub.active = nextActive;
+                updateSubscriberMetricsUI();
+                renderSuscriptores();
+            } catch (err) {
+                console.error('Error actualizando suscriptor:', err);
+                alert('No se pudo actualizar el estado del suscriptor.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    container.querySelectorAll('.btn-sub-delete').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const email = btn.dataset.email || id;
+            if (!confirm(`¿Eliminar permanentemente a "${email}" de la lista de suscriptores?`)) return;
+            btn.disabled = true;
+            try {
+                await deleteDoc(doc(db, 'suscriptores', id));
+                cachedSubscribers = cachedSubscribers.filter(s => s.id !== id);
+                updateSubscriberMetricsUI();
+                renderSuscriptores();
+            } catch (err) {
+                console.error('Error eliminando suscriptor:', err);
+                alert('No se pudo eliminar el suscriptor.');
+                btn.disabled = false;
+            }
+        });
+    });
+}
+
+document.getElementById('subSearchInput')?.addEventListener('input', renderSuscriptores);
+document.getElementById('subFilterStatus')?.addEventListener('change', renderSuscriptores);
 
 async function cargarSuscriptores() {
     const container = document.getElementById('suscriptoresContainer');
-    if(!container) return;
+    if (!container) return;
     container.innerHTML = '<p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> Cargando suscriptores...</p>';
-    
+
     try {
         const q = query(collection(db, "suscriptores"), orderBy("subscribedAt", "desc"));
         const snapshot = await getDocs(q);
         cachedSubscribers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        
-        if(snapshot.empty) {
-            container.innerHTML = '<p class="text-muted">No hay suscriptores aún.</p>';
-            return;
-        }
-        
-        let count = 0;
-        let html = '<div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1rem;">';
-        snapshot.forEach(docSnap => {
-            count++;
-            const data = docSnap.data();
-            const dateStr = data.subscribedAt && data.subscribedAt.toDate 
-                ? new Date(data.subscribedAt.toDate()).toLocaleDateString() 
-                : 'N/A';
-            const emailSafe = escapeHtml(data.email || '');
-            const srcSafe = escapeHtml(data.source || 'Directo');
-            const dateSafe = escapeHtml(dateStr);
-            html += `
-                <div style="background: rgba(255,255,255,0.02); padding: 0.8rem 1.2rem; border-radius: 8px; border: 1px solid var(--glass-border); display: flex; flex-direction: column; min-width: 250px;">
-                    <strong style="color: var(--text-main); word-break: break-all;">${emailSafe}</strong>
-                    <span style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">Suscrito: ${dateSafe} | Vía: ${srcSafe}</span>
-                </div>
-            `;
-        });
-        html += '</div>';
-        
-        const countHeader = `<p style="color: var(--accent-color); font-size: 1.1rem; margin-bottom: 0;">Total registrados: <strong>${count}</strong></p>`;
-        container.innerHTML = countHeader + html;
-        
-    } catch(err) {
+        updateSubscriberMetricsUI();
+        renderSuscriptores();
+    } catch (err) {
         console.error("Error cargando suscriptores", err);
         container.innerHTML = '<p class="error-msg">Error al cargar suscriptores. Revisa si se necesita habilitar el índice compuesto en Firebase.</p>';
     }
@@ -1386,7 +1777,177 @@ document.getElementById('btnExportCsv')?.addEventListener('click', () => {
     URL.revokeObjectURL(url);
 });
 
-// --- DASHBOARD DE MÉTRICAS ---
+// --- DASHBOARD DE MÉTRICAS Y AUDITOR DE SALUD SEO ---
+const SEO_COL_LABELS = {
+    noticias: 'Noticia',
+    resumenes: 'Resumen',
+    guias: 'Guía',
+    comparativas: 'Comparativa',
+    glosario: 'Glosario'
+};
+
+let cachedSeoAuditItems = [];
+let activeSeoFilter = 'issues';
+
+function evaluarSaludSeoArticulo(col, id, art) {
+    const rule = MIN_WORDS_BY_TYPE[col] || { min: 400 };
+    const words = getDocWordCount(col, art);
+    const img = String(art.imageUrl || '');
+    const meta = String(art.metaDesc || art.excerpt || '').trim();
+    const hasExplicitSlug = Boolean(String(art.slug || '').trim());
+    const mainHtml = col === 'guias'
+        ? (art.pasos || '')
+        : col === 'glosario'
+            ? (art.definicion || '')
+            : col === 'comparativas'
+                ? (art.veredicto || '')
+                : (art.contenido || '');
+
+    const issues = [];
+    const flags = { short: false, image: false, meta: false, headings: false, slug: false };
+
+    if (words < rule.min) {
+        flags.short = true;
+        issues.push({ cls: 'seo-pill-err', text: `📏 ${words}/${rule.min} pal.` });
+    }
+    if (!img.includes('res.cloudinary.com')) {
+        flags.image = true;
+        const label = img.includes('firebasestorage.googleapis.com')
+            ? '⚠️ Storage 402'
+            : '🖼️ Sin Cloudinary';
+        issues.push({ cls: 'seo-pill-warn', text: label });
+    }
+    if (meta.length < 100 || meta.length > 160) {
+        flags.meta = true;
+        issues.push({ cls: 'seo-pill-warn', text: `📝 Meta ${meta.length} car.` });
+    }
+    // Comparativas y Glosario ya generan subtítulos H2 automáticamente en la plantilla
+    if ((col === 'noticias' || col === 'resumenes' || col === 'guias') && !/<h[23]\b/i.test(mainHtml)) {
+        flags.headings = true;
+        issues.push({ cls: 'seo-pill-info', text: '📑 Sin H2/H3' });
+    }
+    if (!hasExplicitSlug) {
+        flags.slug = true;
+        issues.push({ cls: 'seo-pill-info', text: '🔗 Sin slug fijo' });
+    }
+
+    return {
+        id,
+        collection: col,
+        title: art.title || '(Sin título)',
+        words,
+        minWords: rule.min,
+        issues,
+        flags,
+        isReady: issues.length === 0
+    };
+}
+
+function renderSeoAuditList() {
+    const listEl = document.getElementById('seoAuditList');
+    if (!listEl) return;
+
+    const filtered = cachedSeoAuditItems.filter((item) => {
+        if (activeSeoFilter === 'ok') return item.isReady;
+        if (activeSeoFilter === 'issues') return !item.isReady;
+        return Boolean(item.flags[activeSeoFilter]);
+    });
+
+    if (!filtered.length) {
+        const emptyMsg = activeSeoFilter === 'ok'
+            ? 'Aún no hay artículos 100% libres de alertas SEO.'
+            : '🎉 ¡Excelente! No hay artículos con este problema.';
+        listEl.innerHTML = `<p class="text-muted" style="font-size: 0.85rem; padding: 0.5rem 0;">${emptyMsg}</p>`;
+        return;
+    }
+
+    let html = '';
+    for (const item of filtered) {
+        const colLabel = SEO_COL_LABELS[item.collection] || item.collection;
+        const pillsHtml = item.isReady
+            ? '<span class="seo-pill seo-pill-ok">✅ Listo para AdSense</span>'
+            : item.issues.map(iss => `<span class="seo-pill ${iss.cls}">${escapeHtml(iss.text)}</span>`).join('');
+
+        html += `
+            <div class="seo-audit-item">
+                <div style="flex: 1; min-width: 220px;">
+                    <div style="font-weight: 600; color: var(--text-main); font-size: 0.9rem;">
+                        <span class="seo-pill seo-pill-info" style="margin-right: 0.4rem;">${escapeHtml(colLabel)}</span>
+                        ${escapeHtml(item.title)}
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem;">
+                        ${pillsHtml}
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm btn-seo-fix" data-col="${escapeHtml(item.collection)}" data-id="${escapeHtml(item.id)}" style="white-space: nowrap;">
+                    <i class="fa-solid fa-pen"></i> Editar
+                </button>
+            </div>
+        `;
+    }
+    listEl.innerHTML = html;
+
+    listEl.querySelectorAll('.btn-seo-fix').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const col = btn.dataset.col;
+            const id = btn.dataset.id;
+            if (editCollectionEl && editCollectionEl.value !== col) {
+                editCollectionEl.value = col;
+                cargarListaArticulos();
+            }
+            const docInput = document.getElementById('editDocId');
+            if (docInput) docInput.value = id;
+            switchAdminTab('edit');
+            await cargarDocumentoParaEditar(col, id);
+        });
+    });
+}
+
+function renderSeoAuditSummary() {
+    const total = cachedSeoAuditItems.length;
+    const readyCount = cachedSeoAuditItems.filter(i => i.isReady).length;
+    const issuesCount = total - readyCount;
+    const shortCount = cachedSeoAuditItems.filter(i => i.flags.short).length;
+    const imageCount = cachedSeoAuditItems.filter(i => i.flags.image).length;
+    const metaCount = cachedSeoAuditItems.filter(i => i.flags.meta).length;
+    const headingsCount = cachedSeoAuditItems.filter(i => i.flags.headings).length;
+    const slugCount = cachedSeoAuditItems.filter(i => i.flags.slug).length;
+    const pct = total > 0 ? Math.round((readyCount / total) * 100) : 0;
+
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    setText('seoCountIssues', issuesCount);
+    setText('seoCountShort', shortCount);
+    setText('seoCountImage', imageCount);
+    setText('seoCountMeta', metaCount);
+    setText('seoCountHeadings', headingsCount);
+    setText('seoCountSlug', slugCount);
+    setText('seoCountOk', readyCount);
+
+    const summaryEl = document.getElementById('seoAuditSummary');
+    if (summaryEl) {
+        summaryEl.textContent = `${readyCount} de ${total} artículos cumplen todos los criterios SEO/AdSense (${shortCount} cortos, ${imageCount} sin Cloudinary).`;
+    }
+    const badgeEl = document.getElementById('seoHealthScoreBadge');
+    if (badgeEl) {
+        badgeEl.textContent = `${pct}% Salud SEO`;
+        badgeEl.className = `seo-pill ${pct >= 80 ? 'seo-pill-ok' : pct >= 50 ? 'seo-pill-warn' : 'seo-pill-err'}`;
+    }
+    const barEl = document.getElementById('seoHealthBar');
+    if (barEl) barEl.style.width = `${pct}%`;
+
+    renderSeoAuditList();
+}
+
+document.getElementById('seoAuditFilters')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seo-filter-btn');
+    if (!btn) return;
+    activeSeoFilter = btn.dataset.seoFilter || 'issues';
+    document.querySelectorAll('#seoAuditFilters .seo-filter-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+    });
+    renderSeoAuditList();
+});
+
 async function cargarMetricasDashboard() {
     const totalEl = document.getElementById('metricTotalDocs');
     if (!totalEl) return;
@@ -1402,16 +1963,27 @@ async function cargarMetricasDashboard() {
 
         let totalArt = 0, cloudCount = 0, storageCount = 0;
         const counts = {};
+        const auditItems = [];
         artSnaps.forEach((snap, i) => {
             const col = articleCols[i];
             counts[col] = snap.size;
             totalArt += snap.size;
             snap.forEach(d => {
-                const img = d.data().imageUrl || '';
+                const artData = d.data();
+                const img = artData.imageUrl || '';
                 if (img.includes('res.cloudinary.com')) cloudCount++;
                 else if (img.includes('firebasestorage.googleapis.com')) storageCount++;
+                auditItems.push(evaluarSaludSeoArticulo(col, d.id, artData));
             });
         });
+
+        // Ordenar primero los que tienen más alertas (priorizando contenido corto)
+        auditItems.sort((a, b) => {
+            if (b.flags.short !== a.flags.short) return Number(b.flags.short) - Number(a.flags.short);
+            return b.issues.length - a.issues.length;
+        });
+        cachedSeoAuditItems = auditItems;
+        renderSeoAuditSummary();
 
         let activeSubs = 0;
         subsSnap.forEach(d => { if (d.data().active !== false) activeSubs++; });
@@ -1426,13 +1998,159 @@ async function cargarMetricasDashboard() {
             : '¡Todas migradas!';
         document.getElementById('metricSubsActive').textContent = activeSubs;
         document.getElementById('metricSubsTotal').textContent = `Total: ${subsSnap.size} (${inactiveSubs} bajas)`;
+        let unreadMsgs = 0;
+        msgSnap.forEach(d => { if (!d.data().leido) unreadMsgs++; });
         document.getElementById('metricMessagesCount').textContent = msgSnap.size;
+        const metricUnreadEl = document.getElementById('metricMessagesUnread');
+        if (metricUnreadEl) {
+            metricUnreadEl.textContent = unreadMsgs > 0 ? `${unreadMsgs} sin leer` : 'Todos leídos';
+        }
+        const tabBadge = document.getElementById('unreadMessagesBadge');
+        if (tabBadge) {
+            tabBadge.textContent = String(unreadMsgs);
+            tabBadge.classList.toggle('hidden', unreadMsgs === 0);
+        }
     } catch (err) {
         console.error('Error cargando métricas del dashboard:', err);
     }
 }
 
 document.getElementById('btnRefreshMetrics')?.addEventListener('click', cargarMetricasDashboard);
+
+// --- BACKUP JSON COMPLETO DE FIRESTORE ---
+function serializeFirestoreValue(val) {
+    if (val === null || val === undefined) return val;
+    if (typeof val.toDate === 'function') return val.toDate().toISOString();
+    if (Array.isArray(val)) return val.map(serializeFirestoreValue);
+    if (typeof val === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(val)) {
+            out[k] = serializeFirestoreValue(v);
+        }
+        return out;
+    }
+    return val;
+}
+
+document.getElementById('btnBackupJson')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnBackupJson');
+    if (!btn) return;
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exportando...';
+
+    const allCols = [
+        'noticias', 'resumenes', 'guias', 'comparativas', 'glosario',
+        'tips', 'suscriptores', 'mensajes_contacto', 'plantillas_boletin', 'config'
+    ];
+
+    try {
+        const snaps = await Promise.all(allCols.map(c => getDocs(collection(db, c))));
+        const collections = {};
+        const counts = {};
+        let totalDocs = 0;
+
+        snaps.forEach((snap, idx) => {
+            const colName = allCols[idx];
+            collections[colName] = snap.docs.map(d => ({
+                id: d.id,
+                ...serializeFirestoreValue(d.data())
+            }));
+            counts[colName] = snap.size;
+            totalDocs += snap.size;
+        });
+
+        const payload = {
+            project: 'TuEduFin',
+            projectId: 'edufin-app-2026lt',
+            exportedAt: new Date().toISOString(),
+            totalDocuments: totalDocs,
+            counts,
+            collections
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_tuedufin_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        console.error('Error generando backup JSON:', err);
+        alert('No se pudo generar el backup JSON. Revisa la consola.');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+    }
+});
+
+// --- PARÁMETROS TRIBUTARIOS GLOBALES (UVT / DIAN / CDT) ---
+async function cargarConfigParametros() {
+    const uvtEl = document.getElementById('cfgUvt');
+    if (!uvtEl) return;
+    const statusEl = document.getElementById('cfgSaveStatus');
+
+    try {
+        const snap = await getDoc(doc(db, 'config', 'parametros_colombia'));
+        if (!snap.exists()) {
+            if (statusEl) statusEl.textContent = 'Usando valores por defecto (aún sin guardar en Firestore).';
+            return;
+        }
+        const d = snap.data();
+        const setNum = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
+        setNum('cfgAnio', d.anio);
+        setNum('cfgUvt', d.uvt);
+        setNum('cfgGmfUvt', d.gmfExemptUvt);
+        setNum('cfgRentaIngresosUvt', d.rentaIngresosUvt);
+        setNum('cfgRentaPatrimonioUvt', d.rentaPatrimonioUvt);
+        setNum('cfgCdtRetencion', d.cdtWithholdingPct);
+
+        if (statusEl && d.updatedAt?.toDate) {
+            statusEl.textContent = `Última actualización: ${d.updatedAt.toDate().toLocaleString('es-CO')}`;
+        }
+    } catch (err) {
+        console.warn('No se pudieron cargar parámetros globales:', err);
+    }
+}
+
+document.getElementById('btnSaveConfig')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnSaveConfig');
+    const statusEl = document.getElementById('cfgSaveStatus');
+    const numVal = (id, fallback) => {
+        const v = Number(document.getElementById(id)?.value);
+        return Number.isFinite(v) && v >= 0 ? v : fallback;
+    };
+
+    const payload = {
+        anio: Math.round(numVal('cfgAnio', 2026)),
+        uvt: Math.round(numVal('cfgUvt', 52374)),
+        gmfExemptUvt: Math.round(numVal('cfgGmfUvt', 350)),
+        rentaIngresosUvt: Math.round(numVal('cfgRentaIngresosUvt', 1400)),
+        rentaPatrimonioUvt: Math.round(numVal('cfgRentaPatrimonioUvt', 4500)),
+        cdtWithholdingPct: numVal('cfgCdtRetencion', 4),
+        updatedAt: serverTimestamp()
+    };
+
+    if (payload.uvt < 1000) {
+        alert('Ingresa un valor de UVT válido en pesos colombianos.');
+        return;
+    }
+
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = 'Guardando en Firestore...';
+    try {
+        await setDoc(doc(db, 'config', 'parametros_colombia'), payload, { merge: true });
+        if (statusEl) statusEl.textContent = '✅ Parámetros guardados. Las calculadoras los reflejarán al instante.';
+    } catch (err) {
+        console.error('Error guardando parámetros:', err);
+        if (statusEl) statusEl.textContent = '❌ Error al guardar (verifica que las reglas de Firestore estén desplegadas).';
+    } finally {
+        btn.disabled = false;
+    }
+});
 
 // --- 7. ENVÍO MASIVO A SUSCRIPTORES ---
 const btnEnviarMasivo = document.getElementById('btnEnviarMasivo');
@@ -1537,10 +2255,17 @@ async function cargarPlantillas() {
             option.textContent = data.nombre;
             templateSelector.appendChild(option);
         });
+        updateTemplateActionButtons();
         
     } catch (err) {
         console.error("Error cargando plantillas:", err);
     }
+}
+
+function updateTemplateActionButtons() {
+    const selectedId = document.getElementById('templateSelector')?.value || '';
+    document.getElementById('btnActualizarPlantilla')?.classList.toggle('hidden', !selectedId);
+    document.getElementById('btnEliminarPlantilla')?.classList.toggle('hidden', !selectedId);
 }
 
 // Escuchar cambios en el selector
@@ -1548,17 +2273,77 @@ document.getElementById('templateSelector')?.addEventListener('change', (e) => {
     const selectedId = e.target.value;
     const masivoAsunto = document.getElementById('masivoAsunto');
     const masivoContenido = document.getElementById('masivoContenido');
-    
+    updateTemplateActionButtons();
+
     if (!selectedId) {
         masivoAsunto.value = '';
         masivoContenido.value = '';
         return;
     }
-    
+
     const plantilla = plantillasDisponibles.find(p => p.id === selectedId);
     if (plantilla) {
         masivoAsunto.value = plantilla.asunto_predeterminado || '';
         masivoContenido.value = plantilla.codigo_html || '';
+    }
+});
+
+// Actualizar plantilla existente
+document.getElementById('btnActualizarPlantilla')?.addEventListener('click', async () => {
+    const selector = document.getElementById('templateSelector');
+    const selectedId = selector?.value;
+    if (!selectedId) return;
+
+    const masivoAsunto = document.getElementById('masivoAsunto').value.trim();
+    const masivoContenido = document.getElementById('masivoContenido').value.trim();
+    if (!masivoAsunto || !masivoContenido) {
+        alert('Completa el Asunto y el Contenido para actualizar la plantilla.');
+        return;
+    }
+
+    const btn = document.getElementById('btnActualizarPlantilla');
+    btn.disabled = true;
+    try {
+        await updateDoc(doc(db, 'plantillas_boletin', selectedId), {
+            asunto_predeterminado: masivoAsunto,
+            codigo_html: masivoContenido,
+            actualizado_en: serverTimestamp()
+        });
+        await cargarPlantillas();
+        if (selector) selector.value = selectedId;
+        updateTemplateActionButtons();
+        alert('✅ Plantilla actualizada correctamente.');
+    } catch (err) {
+        console.error('Error actualizando plantilla:', err);
+        alert('No se pudo actualizar la plantilla.');
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+// Eliminar plantilla seleccionada
+document.getElementById('btnEliminarPlantilla')?.addEventListener('click', async () => {
+    const selector = document.getElementById('templateSelector');
+    const selectedId = selector?.value;
+    if (!selectedId) return;
+
+    const plantilla = plantillasDisponibles.find(p => p.id === selectedId);
+    const nombre = plantilla?.nombre || 'esta plantilla';
+    if (!confirm(`¿Seguro que deseas eliminar la plantilla "${nombre}"?`)) return;
+
+    const btn = document.getElementById('btnEliminarPlantilla');
+    btn.disabled = true;
+    try {
+        await deleteDoc(doc(db, 'plantillas_boletin', selectedId));
+        document.getElementById('masivoAsunto').value = '';
+        document.getElementById('masivoContenido').value = '';
+        await cargarPlantillas();
+        updateTemplateActionButtons();
+    } catch (err) {
+        console.error('Error eliminando plantilla:', err);
+        alert('No se pudo eliminar la plantilla.');
+    } finally {
+        btn.disabled = false;
     }
 });
 
