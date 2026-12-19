@@ -4,6 +4,73 @@ import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from
 import { collection, addDoc, getDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 const auth = getAuth();
 
+// Diálogo modal nativo (<dialog>) reutilizable para confirmaciones
+(function initConfirmDialogLightDismissFallback() {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const dialog = document.getElementById('confirmActionDialog');
+    if (!dialog) return;
+    const isOutside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e)) dialog.close(); });
+})();
+
+function openConfirmDialog({
+    title = 'Confirmar acción',
+    message = '¿Deseas continuar?',
+    detail = '',
+    confirmText = 'Eliminar',
+    confirmIcon = 'fa-trash-can',
+    variant = 'danger'
+} = {}) {
+    const dialog = document.getElementById('confirmActionDialog');
+    if (!dialog || typeof dialog.showModal !== 'function') {
+        return Promise.resolve(window.confirm(detail ? `${title}\n\n${message}\n${detail}` : `${title}\n\n${message}`));
+    }
+
+    const titleEl = document.getElementById('confirmActionTitle');
+    const descEl = document.getElementById('confirmActionDesc');
+    const detailEl = document.getElementById('confirmActionDetail');
+    const iconEl = document.getElementById('confirmActionIcon');
+    const confirmBtn = document.getElementById('confirmActionBtn');
+
+    if (titleEl) titleEl.textContent = title;
+    if (descEl) descEl.textContent = message;
+    if (detailEl) {
+        if (detail) {
+            detailEl.textContent = detail;
+            detailEl.classList.remove('hidden');
+        } else {
+            detailEl.textContent = '';
+            detailEl.classList.add('hidden');
+        }
+    }
+
+    const isPrimary = variant === 'primary';
+    if (iconEl) {
+        iconEl.className = `confirm-dialog-icon ${isPrimary ? 'is-primary' : 'is-danger'}`;
+        iconEl.innerHTML = `<i class="fa-solid ${isPrimary ? 'fa-paper-plane' : 'fa-triangle-exclamation'}"></i>`;
+    }
+    if (confirmBtn) {
+        confirmBtn.className = `btn ${isPrimary ? 'confirm-btn-primary' : 'confirm-btn-danger'}`;
+        confirmBtn.innerHTML = `<i class="fa-solid ${confirmIcon}"></i> ${escapeHtml(confirmText)}`;
+    }
+
+    dialog.returnValue = '';
+    dialog.showModal();
+
+    return new Promise((resolve) => {
+        dialog.addEventListener('close', () => {
+            const confirmed = dialog.returnValue === 'confirm';
+            dialog.returnValue = '';
+            resolve(confirmed);
+        }, { once: true });
+    });
+}
+
 // Configuración de Cloudinary mantenida únicamente en el panel admin (no en páginas públicas).
 // Recomendación: restringir dominios permitidos y tamaño/formatos en el Upload Preset de Cloudinary.
 const CLOUDINARY_CONFIG = {
@@ -1101,7 +1168,13 @@ function renderListaArticulos(filtro = '') {
             const col = btn.dataset.col;
             const id = btn.dataset.id;
             const title = btn.dataset.title || id;
-            if (!confirm(`¿Seguro que deseas ELIMINAR permanentemente "${title}" de ${col}?\n\nEsta acción no se puede deshacer.`)) {
+            const confirmed = await openConfirmDialog({
+                title: '¿Eliminar artículo?',
+                message: 'Esta publicación se borrará permanentemente de la base de datos y no se puede deshacer.',
+                detail: `${title} (${col})`,
+                confirmText: 'Sí, eliminar'
+            });
+            if (!confirmed) {
                 return;
             }
             btn.disabled = true;
@@ -1556,7 +1629,17 @@ function renderMensajes() {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.id;
             const name = btn.dataset.name || 'este remitente';
-            if (!confirm(`¿Eliminar permanentemente el mensaje de ${name}?`)) return;
+            const msg = cachedMessages.find(m => m.id === id);
+            const detailParts = [name];
+            if (msg?.email) detailParts.push(msg.email);
+            if (msg?.asunto) detailParts.push(`Asunto: ${msg.asunto}`);
+            const confirmed = await openConfirmDialog({
+                title: '¿Eliminar mensaje?',
+                message: 'El mensaje de contacto se eliminará permanentemente y no podrás recuperarlo.',
+                detail: detailParts.join(' · '),
+                confirmText: 'Eliminar mensaje'
+            });
+            if (!confirmed) return;
             btn.disabled = true;
             try {
                 await deleteDoc(doc(db, 'mensajes_contacto', id));
@@ -1709,7 +1792,13 @@ function renderSuscriptores() {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.id;
             const email = btn.dataset.email || id;
-            if (!confirm(`¿Eliminar permanentemente a "${email}" de la lista de suscriptores?`)) return;
+            const confirmed = await openConfirmDialog({
+                title: '¿Eliminar suscriptor?',
+                message: 'Este correo será eliminado permanentemente de la lista del boletín.',
+                detail: email,
+                confirmText: 'Eliminar suscriptor'
+            });
+            if (!confirmed) return;
             btn.disabled = true;
             try {
                 await deleteDoc(doc(db, 'suscriptores', id));
@@ -2165,7 +2254,14 @@ if (btnEnviarMasivo) {
             return;
         }
 
-        const confirmacion = confirm(`¿Estás seguro de enviar esta noticia a TODOS los suscriptores activos?`);
+        const confirmacion = await openConfirmDialog({
+            title: '¿Enviar boletín masivo?',
+            message: 'Se enviará este correo a todos los suscriptores activos registrados.',
+            detail: `Asunto: ${masivoAsunto}`,
+            confirmText: 'Sí, enviar ahora',
+            confirmIcon: 'fa-paper-plane',
+            variant: 'primary'
+        });
         if (!confirmacion) return;
 
         btnEnviarMasivo.disabled = true;
@@ -2329,7 +2425,13 @@ document.getElementById('btnEliminarPlantilla')?.addEventListener('click', async
 
     const plantilla = plantillasDisponibles.find(p => p.id === selectedId);
     const nombre = plantilla?.nombre || 'esta plantilla';
-    if (!confirm(`¿Seguro que deseas eliminar la plantilla "${nombre}"?`)) return;
+    const confirmed = await openConfirmDialog({
+        title: '¿Eliminar plantilla?',
+        message: 'Esta plantilla guardada se eliminará permanentemente.',
+        detail: nombre,
+        confirmText: 'Eliminar plantilla'
+    });
+    if (!confirmed) return;
 
     const btn = document.getElementById('btnEliminarPlantilla');
     btn.disabled = true;

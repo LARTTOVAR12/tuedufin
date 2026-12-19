@@ -11,7 +11,7 @@
     <!-- FontAwesome para íconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles-v2.css">
-    <link rel="stylesheet" href="css/admin.css?v=20261219">
+    <link rel="stylesheet" href="css/admin.css?v=20261219b">
     <!-- Quill Rich Text Editor v2 (con soporte de tablas) -->
     <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
     <style>
@@ -1004,11 +1004,31 @@
         </div>
     </div>
 
+    <!-- Diálogo de Confirmación de Acciones -->
+    <dialog id="confirmActionDialog" class="admin-confirm-dialog" closedby="any" aria-labelledby="confirmActionTitle" aria-describedby="confirmActionDesc">
+        <div class="confirm-dialog-header">
+            <div id="confirmActionIcon" class="confirm-dialog-icon is-danger" aria-hidden="true">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h1 id="confirmActionTitle" class="confirm-dialog-title">Confirmar eliminación</h1>
+                <p id="confirmActionDesc" class="confirm-dialog-desc">Esta acción no se puede deshacer.</p>
+            </div>
+        </div>
+        <div id="confirmActionDetail" class="confirm-dialog-detail hidden"></div>
+        <form method="dialog" class="confirm-dialog-actions">
+            <button type="submit" value="cancel" class="btn confirm-btn-cancel" autofocus>Cancelar</button>
+            <button type="submit" value="confirm" id="confirmActionBtn" class="btn confirm-btn-danger">
+                <i class="fa-solid fa-trash-can"></i> Eliminar
+            </button>
+        </form>
+    </dialog>
+
     <!-- Quill JS v2 -->
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
     <!-- Firebase SDKs y Script Principal -->
     <script type="module" src="js/firebase-config.js"></script>
     <script type="module" src="js/ui-enhancements.js"></script>
-    <script type="module" src="js/admin.js?v=20261218"></script>
+    <script type="module" src="js/admin.js?v=20261219"></script>
 </body>
 </html>
