@@ -10,7 +10,10 @@
     <meta name="theme-color" content="#0f172a">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="favicon.png">
-    <!-- Google Fonts -->
+    <!-- Google Fonts & Preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <!-- FontAwesome para íconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -228,13 +231,34 @@
             .archive-grid { grid-template-columns: 1fr; }
         }
     </style>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
       gtag('js', new Date());
-
       gtag('config', 'G-MF9P45DT9S');
     </script>
     <!-- Google AdSense -->
@@ -263,7 +287,7 @@
                 <a href="calculadoras.html"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
                 <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
                 <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
-                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+                <a href="nosotros.html"><i class="fa-solid fa-users"></i> Nosotros</a>
             </nav>
             <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
                 <span></span><span></span><span></span>
@@ -337,15 +361,19 @@
                 <p>Haciendo la economía fácil para todos.</p>
             </div>
             <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
                 <a href="privacidad.html">Política de Privacidad</a>
                 <a href="cookies.html">Política de Cookies</a>
-                <a href="contacto.html">Contacto</a>
+                <a href="terminos.html">Términos y Descargo</a>
             </div>
         </div>
         <div class="container text-center copy">
-            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
         </div>
     </footer>
+
+    <script src="js/cookie-banner.js" defer></script>
 
     <!-- Firebase y Lógica -->
     <script type="module" src="js/firebase-config.js"></script>

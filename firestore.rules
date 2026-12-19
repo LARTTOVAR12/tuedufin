@@ -30,7 +30,7 @@ rules_version = '2';
 //   - email: string (required, 5..254 chars, valid email format)
 //   - asunto: string (required, 1..200 chars)
 //   - mensaje: string (required, 1..5000 chars)
-//   - fecha: string (required, 1..40 chars, ISO-8601 timestamp string)
+//   - fecha: timestamp (required, must equal request.time on create)
 //   - leido: bool (required, must be false on create)
 //
 // Collection: plantillas_boletin
@@ -53,8 +53,10 @@ service cloud.firestore {
     // Verified single admin account or future custom claim `admin: true`
     function isAdmin() {
       return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        (request.auth.token.email_verified == true &&
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
          request.auth.token.email == 'l3ideradri4n@gmail.com')
       );
     }
@@ -71,7 +73,7 @@ service cloud.firestore {
       return email is string &&
         email.size() >= 5 &&
         email.size() <= 254 &&
-        email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+        email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
     }
 
     // ===============================================================
@@ -92,6 +94,7 @@ service cloud.firestore {
 
     function isValidSuscriptorUnsubscribe(data, existing) {
       return data.diff(existing).affectedKeys().hasOnly(['active']) &&
+        'active' in data &&
         data.active is bool &&
         data.active == false;
     }
@@ -109,9 +112,8 @@ service cloud.firestore {
         data.mensaje is string &&
         data.mensaje.size() >= 1 &&
         data.mensaje.size() <= 5000 &&
-        data.fecha is string &&
-        data.fecha.size() >= 1 &&
-        data.fecha.size() <= 40 &&
+        data.fecha is timestamp &&
+        data.fecha == request.time &&
         data.leido is bool &&
         data.leido == false;
     }
@@ -164,7 +166,7 @@ service cloud.firestore {
 
     match /suscriptores/{docId} {
       allow create: if isValidSuscriptorCreate(request.resource.data);
-      allow get, list, delete: if isAdmin();
+      allow read, delete: if isAdmin();
       allow update: if isAdmin() || isValidSuscriptorUnsubscribe(request.resource.data, resource.data);
     }
 

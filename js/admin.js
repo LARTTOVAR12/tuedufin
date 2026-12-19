@@ -1,7 +1,16 @@
-import { db, CLOUDINARY_CONFIG } from './firebase-config.js';
+import { db } from './firebase-config.js';
+import { sanitizeHtml } from './sanitize.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import { collection, addDoc, getDoc, doc, updateDoc, deleteDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 const auth = getAuth();
+
+// Configuración de Cloudinary mantenida únicamente en el panel admin (no en páginas públicas).
+// Recomendación: restringir dominios permitidos y tamaño/formatos en el Upload Preset de Cloudinary.
+const CLOUDINARY_CONFIG = {
+    cloudName: "plwqph71",
+    uploadPreset: "tienda_velas",
+    folder: "tuedufin"
+};
 
 async function uploadImageToCloudinary(file) {
     if (!file.type || !file.type.startsWith('image/')) {
@@ -58,7 +67,94 @@ const loginError = document.getElementById('loginError');
 const contentForm = document.getElementById('contentForm');
 const postType = document.getElementById('postType');
 const btnPublish = document.getElementById('btnPublish');
+const publishActionsRow = document.getElementById('publishActionsRow');
 const publishStatus = document.getElementById('publishStatus');
+
+const DRAFT_STORAGE_KEY = 'tuedufin_admin_draft_v1';
+let slugManuallyEdited = false;
+
+function slugifyAdmin(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80);
+}
+
+let draftTimer = null;
+function scheduleSaveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+        const type = postType?.value;
+        if (!type) return;
+        const draft = {
+            type,
+            title: document.getElementById('postTitle')?.value || '',
+            slug: document.getElementById('postSlug')?.value || '',
+            meta: document.getElementById('postMeta')?.value || '',
+            badge: document.getElementById('postBadge')?.value || '',
+            noticiaFuente: document.getElementById('noticiaFuente')?.value || '',
+            noticiaHtml: noticiaQuill ? noticiaQuill.root.innerHTML : '',
+            resumenConcepto: document.getElementById('resumenConcepto')?.value || '',
+            resumenBiblio: document.getElementById('resumenBiblio')?.value || '',
+            guiaNivel: document.getElementById('guiaNivel')?.value || 'Principiante',
+            guiaTiempo: document.getElementById('guiaTiempo')?.value || '',
+            guiaHerramienta: document.getElementById('guiaHerramienta')?.value || '',
+            compEntidadA: document.getElementById('compEntidadA')?.value || '',
+            compEntidadB: document.getElementById('compEntidadB')?.value || '',
+            compVentajasA: document.getElementById('compVentajasA')?.value || '',
+            compVentajasB: document.getElementById('compVentajasB')?.value || '',
+            compDesventajasA: document.getElementById('compDesventajasA')?.value || '',
+            compDesventajasB: document.getElementById('compDesventajasB')?.value || '',
+            glosTermino: document.getElementById('glosTermino')?.value || '',
+            glosEjemplo: document.getElementById('glosEjemplo')?.value || '',
+            glosConsejos: document.getElementById('glosConsejos')?.value || '',
+            tipIdea: document.getElementById('tipIdea')?.value || '',
+            tipConsejo: document.getElementById('tipConsejo')?.value || '',
+            tipIcono: document.getElementById('tipIcono')?.value || '💡',
+            savedAt: new Date().toISOString()
+        };
+        try {
+            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+            const hint = document.getElementById('draftSavedHint');
+            if (hint) {
+                hint.classList.remove('hidden');
+                hint.innerHTML = `<i class="fa-solid fa-cloud-arrow-up" style="color: #34d399;"></i> Borrador guardado (${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })})`;
+            }
+        } catch (_) {}
+    }, 600);
+}
+
+function clearSavedDraft() {
+    try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (_) {}
+    document.getElementById('draftBanner')?.classList.add('hidden');
+    document.getElementById('draftSavedHint')?.classList.add('hidden');
+}
+
+function checkSavedDraft() {
+    try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        const hasBody = draft?.noticiaHtml && draft.noticiaHtml !== '<p><br></p>';
+        if (draft && draft.type && (draft.title || hasBody || draft.tipIdea || draft.tipConsejo)) {
+            document.getElementById('draftBanner')?.classList.remove('hidden');
+        }
+    } catch (_) {}
+}
+
+function openArticlePreview({ title, badge, excerpt, bodyHtml, words }) {
+    const modal = document.getElementById('articlePreviewModal');
+    if (!modal) return;
+    document.getElementById('apBadge').textContent = badge || 'Vista Previa';
+    document.getElementById('apWords').textContent = `${words} palabras · ~${Math.max(1, Math.ceil(words / 200))} min de lectura`;
+    document.getElementById('apTitle').textContent = title || '(Sin título)';
+    document.getElementById('apExcerpt').textContent = excerpt || '';
+    document.getElementById('apBody').innerHTML = bodyHtml ? sanitizeHtml(bodyHtml) : '<p class="text-muted">(Sin contenido aún)</p>';
+    modal.style.display = 'flex';
+}
 
 // Elementos Base
 const baseFields = document.getElementById('baseFields');
@@ -67,6 +163,186 @@ const slugContainer = document.getElementById('slugContainer');
 const imageContainer = document.getElementById('imageContainer');
 const metaContainer = document.getElementById('metaContainer');
 const tagsContainer = document.getElementById('tagsContainer');
+
+// Mínimos de palabras por tipo de contenido (calidad SEO / Google AdSense)
+const MIN_WORDS_BY_TYPE = {
+    noticias:     { min: 500, recommended: 700,  label: 'Noticia' },
+    resumenes:    { min: 600, recommended: 800,  label: 'Resumen Académico' },
+    guias:        { min: 700, recommended: 1000, label: 'Guía Práctica' },
+    comparativas: { min: 600, recommended: 800,  label: 'Comparativa' },
+    glosario:     { min: 350, recommended: 500,  label: 'Glosario' },
+    tips:         { min: 10,  recommended: 25,   label: 'Tip Rápido' }
+};
+
+function countWords(text) {
+    if (!text) return 0;
+    const plain = String(text)
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&[a-z0-9#]+;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!plain) return 0;
+    return plain.split(' ').length;
+}
+
+function getCreateWordCount(type) {
+    const richText = noticiaQuill ? noticiaQuill.getText() : (document.getElementById('noticiaCuerpo')?.value || '');
+    if (type === 'noticias') {
+        return countWords(richText);
+    }
+    if (type === 'resumenes') {
+        return countWords(
+            (document.getElementById('resumenConcepto')?.value || '') + ' ' +
+            richText + ' ' +
+            (document.getElementById('resumenBiblio')?.value || '')
+        );
+    }
+    if (type === 'guias') {
+        return countWords(richText);
+    }
+    if (type === 'comparativas') {
+        return countWords(
+            (document.getElementById('compVentajasA')?.value || '') + ' ' +
+            (document.getElementById('compVentajasB')?.value || '') + ' ' +
+            (document.getElementById('compDesventajasA')?.value || '') + ' ' +
+            (document.getElementById('compDesventajasB')?.value || '') + ' ' +
+            richText
+        );
+    }
+    if (type === 'glosario') {
+        return countWords(
+            richText + ' ' +
+            (document.getElementById('glosEjemplo')?.value || '') + ' ' +
+            (document.getElementById('glosConsejos')?.value || '')
+        );
+    }
+    if (type === 'tips') {
+        return countWords(
+            (document.getElementById('tipIdea')?.value || '') + ' ' +
+            (document.getElementById('tipConsejo')?.value || '')
+        );
+    }
+    return 0;
+}
+
+function getEditWordCount(coleccion) {
+    if (coleccion === 'tips') {
+        return countWords(
+            (document.getElementById('editTitle')?.value || '') + ' ' +
+            (document.getElementById('editTipConsejo')?.value || '')
+        );
+    }
+    const mainText = editQuill
+        ? (editQuill.getText().trim() || editQuill.root.innerText || editQuill.root.innerHTML)
+        : (document.getElementById('editContenido')?.value || '');
+    if (coleccion === 'resumenes') {
+        return countWords(mainText + ' ' + (document.getElementById('editResumenBiblio')?.value || ''));
+    }
+    if (coleccion === 'comparativas') {
+        return countWords(
+            mainText + ' ' +
+            (document.getElementById('editCompVentajasA')?.value || '') + ' ' +
+            (document.getElementById('editCompVentajasB')?.value || '') + ' ' +
+            (document.getElementById('editCompDesventajasA')?.value || '') + ' ' +
+            (document.getElementById('editCompDesventajasB')?.value || '')
+        );
+    }
+    if (coleccion === 'glosario') {
+        return countWords(
+            mainText + ' ' +
+            (document.getElementById('editGlosEjemplo')?.value || '') + ' ' +
+            (document.getElementById('editGlosConsejos')?.value || '')
+        );
+    }
+    return countWords(mainText);
+}
+
+function getDocWordCount(coleccion, art) {
+    if (!art) return 0;
+    if (coleccion === 'tips') {
+        return countWords((art.title || art.idea || '') + ' ' + (art.consejo || art.excerpt || ''));
+    }
+    if (coleccion === 'resumenes') {
+        return countWords((art.conceptoClave || '') + ' ' + (art.contenido || '') + ' ' + (art.bibliografia || ''));
+    }
+    if (coleccion === 'guias') {
+        return countWords(art.pasos || '');
+    }
+    if (coleccion === 'comparativas') {
+        return countWords((art.ventajasA || '') + ' ' + (art.ventajasB || '') + ' ' + (art.desventajasA || '') + ' ' + (art.desventajasB || '') + ' ' + (art.veredicto || ''));
+    }
+    if (coleccion === 'glosario') {
+        return countWords((art.definicion || '') + ' ' + (art.ejemplo || '') + ' ' + (art.consejos || ''));
+    }
+    return countWords(art.contenido || '');
+}
+
+function getWordCountStatusBadge(coleccion, art) {
+    const rule = MIN_WORDS_BY_TYPE[coleccion];
+    if (!rule) return '';
+    const words = getDocWordCount(coleccion, art);
+    if (words >= rule.min) {
+        return `<span style="background:rgba(16,185,129,0.16); color:#34d399; padding:2px 8px; border-radius:999px; font-weight:600;">✅ ${words} pal.</span>`;
+    }
+    return `<span style="background:rgba(245,158,11,0.18); color:#fbbf24; padding:2px 8px; border-radius:999px; font-weight:600;" title="Mínimo recomendado para AdSense: ${rule.min} palabras">⚠️ ${words}/${rule.min} pal.</span>`;
+}
+
+function renderWordMeter(prefix, type, words, actionBtn) {
+    const box = document.getElementById(`${prefix}WordMeter`);
+    const countEl = document.getElementById(`${prefix}WordCount`);
+    const barEl = document.getElementById(`${prefix}WordBar`);
+    const msgEl = document.getElementById(`${prefix}WordMsg`);
+    const rule = MIN_WORDS_BY_TYPE[type];
+
+    if (!box || !rule) {
+        if (box) box.classList.add('hidden');
+        return true;
+    }
+
+    box.classList.remove('hidden');
+    const pct = Math.min(100, Math.round((words / rule.min) * 100));
+    const ok = words >= rule.min;
+    const faltan = Math.max(0, rule.min - words);
+
+    box.classList.toggle('is-ok', ok);
+    box.classList.toggle('is-low', !ok);
+
+    if (countEl) countEl.textContent = `${words} / ${rule.min} palabras mínimas`;
+    if (barEl) barEl.style.width = `${pct}%`;
+
+    if (msgEl) {
+        if (!ok) {
+            msgEl.textContent = `Te faltan ${faltan} palabras para poder publicar (${rule.label}: mínimo ${rule.min}, ideal ${rule.recommended}+).`;
+        } else if (words < rule.recommended) {
+            msgEl.textContent = `✅ Cumple el mínimo para publicar (${rule.min}). Ideal para AdSense: ${rule.recommended}+ palabras.`;
+        } else {
+            msgEl.textContent = `🏆 Excelente extensión (${words} palabras). Cumple con el estándar recomendado para SEO y AdSense.`;
+        }
+    }
+
+    if (actionBtn) {
+        actionBtn.disabled = !ok;
+        actionBtn.style.opacity = ok ? '' : '0.55';
+        actionBtn.style.cursor = ok ? '' : 'not-allowed';
+    }
+
+    return ok;
+}
+
+function updatePublishWordMeter() {
+    const type = postType?.value;
+    if (!type) {
+        document.getElementById('publishWordMeter')?.classList.add('hidden');
+        return false;
+    }
+    return renderWordMeter('publish', type, getCreateWordCount(type), btnPublish);
+}
+
+function updateEditWordMeter() {
+    if (!editTargetCollection) return true;
+    return renderWordMeter('edit', editTargetCollection, getEditWordCount(editTargetCollection), btnGuardarEdit);
+}
 
 // Contenedores Específicos
 const typeFieldWrappers = {
@@ -120,6 +396,7 @@ document.addEventListener("DOMContentLoaded", () => {
         theme: 'snow',
         placeholder: 'Escribe el contenido aquí...',
         modules: {
+            table: true,
             toolbar: [
                 ['bold', 'italic', 'underline', 'strike'],
                 ['blockquote', 'code-block'],
@@ -132,7 +409,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
                 [{ 'color': [] }, { 'background': [] }],
                 [{ 'font': [] }],
-                [{ 'align': [] }],
+                [{ 'align': '' }, { 'align': 'center' }, { 'align': 'right' }, { 'align': 'justify' }],
                 ['clean'],
                 ['link', 'image', 'video']
             ]
@@ -144,7 +421,11 @@ document.addEventListener("DOMContentLoaded", () => {
         attachCloudinaryImageHandler(noticiaQuill);
         noticiaQuill.on('text-change', function() {
             document.getElementById('noticiaCuerpo').value = noticiaQuill.root.innerHTML;
+            updatePublishWordMeter();
+            scheduleSaveDraft();
         });
+        noticiaQuill.root.addEventListener('input', updatePublishWordMeter);
+        noticiaQuill.root.addEventListener('keyup', updatePublishWordMeter);
     }
 
     if(document.getElementById('editContenidoEditor')) {
@@ -152,8 +433,153 @@ document.addEventListener("DOMContentLoaded", () => {
         attachCloudinaryImageHandler(editQuill);
         editQuill.on('text-change', function() {
             document.getElementById('editContenido').value = editQuill.root.innerHTML;
+            updateEditWordMeter();
         });
+        editQuill.root.addEventListener('input', updateEditWordMeter);
+        editQuill.root.addEventListener('keyup', updateEditWordMeter);
     }
+
+    // Listeners en vivo para actualizar el contador de palabras y autoguardar borrador
+    ['postTitle', 'postSlug', 'postMeta', 'postBadge', 'noticiaFuente', 'resumenConcepto', 'resumenBiblio', 'guiaTiempo', 'guiaHerramienta', 'compEntidadA', 'compEntidadB', 'compVentajasA', 'compVentajasB', 'compDesventajasA', 'compDesventajasB', 'glosTermino', 'glosEjemplo', 'glosConsejos', 'tipIdea', 'tipConsejo'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => {
+            updatePublishWordMeter();
+            scheduleSaveDraft();
+        });
+    });
+    ['guiaNivel', 'tipIcono'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('change', scheduleSaveDraft);
+    });
+
+    // Auto-generar slug amigable al escribir el título
+    const postTitleInput = document.getElementById('postTitle');
+    const postSlugInput = document.getElementById('postSlug');
+    postSlugInput?.addEventListener('input', () => {
+        slugManuallyEdited = postSlugInput.value.trim().length > 0;
+    });
+    postTitleInput?.addEventListener('input', () => {
+        if (!slugManuallyEdited && postSlugInput) {
+            postSlugInput.value = slugifyAdmin(postTitleInput.value);
+        }
+    });
+
+    // Restaurar / Descartar borrador
+    checkSavedDraft();
+    document.getElementById('btnRestoreDraft')?.addEventListener('click', () => {
+        try {
+            const draft = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '{}');
+            if (!draft.type) return;
+            postType.value = draft.type;
+            postType.dispatchEvent(new Event('change'));
+            const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
+            setVal('postTitle', draft.title);
+            setVal('postSlug', draft.slug);
+            setVal('postMeta', draft.meta);
+            setVal('postBadge', draft.badge);
+            setVal('noticiaFuente', draft.noticiaFuente);
+            if (noticiaQuill && draft.noticiaHtml) {
+                noticiaQuill.setText('');
+                noticiaQuill.clipboard.dangerouslyPasteHTML(0, draft.noticiaHtml);
+            }
+            setVal('resumenConcepto', draft.resumenConcepto);
+            setVal('resumenBiblio', draft.resumenBiblio);
+            setVal('guiaNivel', draft.guiaNivel);
+            setVal('guiaTiempo', draft.guiaTiempo);
+            setVal('guiaHerramienta', draft.guiaHerramienta);
+            setVal('compEntidadA', draft.compEntidadA);
+            setVal('compEntidadB', draft.compEntidadB);
+            setVal('compVentajasA', draft.compVentajasA);
+            setVal('compVentajasB', draft.compVentajasB);
+            setVal('compDesventajasA', draft.compDesventajasA);
+            setVal('compDesventajasB', draft.compDesventajasB);
+            setVal('glosTermino', draft.glosTermino);
+            setVal('glosEjemplo', draft.glosEjemplo);
+            setVal('glosConsejos', draft.glosConsejos);
+            setVal('tipIdea', draft.tipIdea);
+            setVal('tipConsejo', draft.tipConsejo);
+            setVal('tipIcono', draft.tipIcono);
+            slugManuallyEdited = Boolean(draft.slug);
+            document.getElementById('draftBanner')?.classList.add('hidden');
+            updatePublishWordMeter();
+        } catch (_) {}
+    });
+    document.getElementById('btnDiscardDraft')?.addEventListener('click', clearSavedDraft);
+
+    // Vista Previa (Crear y Editar)
+    const fmtPreview = (txt) => !txt ? '' : (txt.includes('<p>') || txt.includes('<br>') ? txt : `<p>${txt.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>')}</p>`);
+    document.getElementById('btnPreviewCreate')?.addEventListener('click', () => {
+        const type = postType?.value;
+        const bodyHtml = type === 'tips'
+            ? fmtPreview(document.getElementById('tipConsejo')?.value || '')
+            : (noticiaQuill ? noticiaQuill.root.innerHTML : '');
+        openArticlePreview({
+            title: document.getElementById('postTitle')?.value || document.getElementById('tipIdea')?.value || '',
+            badge: document.getElementById('postBadge')?.value || type,
+            excerpt: document.getElementById('postMeta')?.value || '',
+            bodyHtml,
+            words: getCreateWordCount(type)
+        });
+    });
+    document.getElementById('btnPreviewEdit')?.addEventListener('click', () => {
+        const bodyHtml = editQuill ? editQuill.root.innerHTML : (document.getElementById('editContenido')?.value || '');
+        openArticlePreview({
+            title: document.getElementById('editTitle')?.value || '',
+            badge: document.getElementById('editBadge')?.value || editTargetCollection,
+            excerpt: document.getElementById('editExcerpt')?.value || '',
+            bodyHtml,
+            words: getEditWordCount(editTargetCollection)
+        });
+    });
+    document.getElementById('btnCloseArticlePreview')?.addEventListener('click', () => {
+        document.getElementById('articlePreviewModal').style.display = 'none';
+    });
+    document.getElementById('articlePreviewModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'articlePreviewModal') {
+            e.currentTarget.style.display = 'none';
+        }
+    });
+    ['editResumenBiblio', 'editCompVentajasA', 'editCompVentajasB', 'editCompDesventajasA', 'editCompDesventajasB', 'editGlosEjemplo', 'editGlosConsejos', 'editTipConsejo', 'editTitle'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', updateEditWordMeter);
+    });
+
+    // Botones de tablas para Quill v2 (Crear y Editar)
+    document.querySelectorAll('.table-tools-bar').forEach((bar) => {
+        const target = bar.dataset.quillTarget;
+        bar.querySelectorAll('[data-table-action]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const q = target === 'noticia' ? noticiaQuill : editQuill;
+                if (!q) return;
+                const tableMod = q.getModule('table');
+                if (!tableMod) return;
+                const action = btn.dataset.tableAction;
+                q.focus();
+                if (action === 'insert') {
+                    const input = prompt('¿Cuántas filas y columnas? (Ej: 3x3)', '3x3');
+                    if (!input) return;
+                    const parts = input.toLowerCase().split(/[x×,\s]+/).map(n => parseInt(n, 10));
+                    const rows = Math.min(20, Math.max(1, parts[0] || 3));
+                    const cols = Math.min(10, Math.max(1, parts[1] || 3));
+                    tableMod.insertTable(rows, cols);
+                } else if (action === 'addRow') {
+                    tableMod.insertRowBelow();
+                } else if (action === 'addCol') {
+                    tableMod.insertColumnRight();
+                } else if (action === 'delRow') {
+                    tableMod.deleteRow();
+                } else if (action === 'delCol') {
+                    tableMod.deleteColumn();
+                } else if (action === 'delTable') {
+                    tableMod.deleteTable();
+                }
+                if (target === 'noticia') {
+                    document.getElementById('noticiaCuerpo').value = q.root.innerHTML;
+                    updatePublishWordMeter();
+                } else {
+                    document.getElementById('editContenido').value = q.root.innerHTML;
+                    updateEditWordMeter();
+                }
+            });
+        });
+    });
 });
 
 onAuthStateChanged(auth, (user) => {
@@ -223,7 +649,7 @@ postType.addEventListener('change', (e) => {
     // Ocultar todo primero
     baseFields.classList.add('hidden');
     specificFields.classList.add('hidden');
-    btnPublish.classList.add('hidden');
+    publishActionsRow?.classList.add('hidden');
     
     Object.values(typeFieldWrappers).forEach(el => {
         if(el) el.classList.add('hidden');
@@ -233,18 +659,29 @@ postType.addEventListener('change', (e) => {
         // Mostrar Base y Specifics
         baseFields.classList.remove('hidden');
         specificFields.classList.remove('hidden');
-        btnPublish.classList.remove('hidden');
+        publishActionsRow?.classList.remove('hidden');
 
         if(typeFieldWrappers[type]) {
             typeFieldWrappers[type].classList.remove('hidden');
         }
 
-        // Tips no usa slug, imagen, meta, tags
+        const richGroup = document.getElementById('richContentGroup');
+        const richLabel = document.getElementById('richContentLabel');
+        const richLabels = {
+            noticias: 'Cuerpo de la Noticia (usa H2/H3 para Tabla de Contenidos y tablas)',
+            resumenes: 'Contenido Completo del Resumen (usa H2/H3, listas y tablas)',
+            guias: 'Paso a Paso de la Guía (usa H2/H3 por cada paso para SEO HowTo)',
+            comparativas: 'Análisis Detallado, Tabla Comparativa y Veredicto Final',
+            glosario: 'Definición Completa y Explicación Detallada (mínimo 350 palabras)'
+        };
+
+        // Tips no usa slug, imagen, meta, tags ni editor enriquecido
         if (type === 'tips') {
             slugContainer.classList.add('hidden');
             imageContainer.classList.add('hidden');
             metaContainer.classList.add('hidden');
             tagsContainer.classList.add('hidden');
+            richGroup?.classList.add('hidden');
             document.querySelector('label[for="postTitle"]').textContent = "Título Interno (Solo ref)";
             document.getElementById('postTitle').required = false;
         } else {
@@ -252,9 +689,14 @@ postType.addEventListener('change', (e) => {
             imageContainer.classList.remove('hidden');
             metaContainer.classList.remove('hidden');
             tagsContainer.classList.remove('hidden');
+            richGroup?.classList.remove('hidden');
+            if (richLabel && richLabels[type]) richLabel.textContent = richLabels[type];
             document.querySelector('label[for="postTitle"]').textContent = "Título Principal";
             document.getElementById('postTitle').required = true;
         }
+        updatePublishWordMeter();
+    } else {
+        document.getElementById('publishWordMeter')?.classList.add('hidden');
     }
 });
 
@@ -263,6 +705,17 @@ contentForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     
     if(!postType.value) return;
+
+    const selectedType = postType.value;
+    const rule = MIN_WORDS_BY_TYPE[selectedType];
+    const currentWords = getCreateWordCount(selectedType);
+    if (rule && currentWords < rule.min) {
+        publishStatus.textContent = `❌ No puedes publicar todavía: llevas ${currentWords} palabras y el mínimo para ${rule.label} es de ${rule.min} palabras.`;
+        publishStatus.className = "status-msg error-msg";
+        publishStatus.classList.remove('hidden');
+        updatePublishWordMeter();
+        return;
+    }
 
     // UI Loading
     btnPublish.disabled = true;
@@ -302,24 +755,26 @@ contentForm.addEventListener('submit', async (e) => {
         }
     }
 
+    // Recoger contenido enriquecido compartido (Quill)
+    const richHtml = noticiaQuill ? noticiaQuill.root.innerHTML : (document.getElementById('noticiaCuerpo')?.value || '');
+    if (document.getElementById('noticiaCuerpo')) {
+        document.getElementById('noticiaCuerpo').value = richHtml;
+    }
+
     // Recoger específicos
     if (type === 'noticias') {
         data.fuenteUrl = document.getElementById('noticiaFuente').value || '';
-        // Ensure Quill content is saved
-        if (noticiaQuill) {
-             document.getElementById('noticiaCuerpo').value = noticiaQuill.root.innerHTML;
-        }
-        data.contenido = document.getElementById('noticiaCuerpo').value || '';
+        data.contenido = richHtml;
         data.excerpt = data.metaDesc;
     } else if (type === 'resumenes') {
         data.conceptoClave = document.getElementById('resumenConcepto').value || '';
-        data.contenido = document.getElementById('resumenContenido').value || '';
+        data.contenido = richHtml;
         data.bibliografia = document.getElementById('resumenBiblio').value || '';
-        data.excerpt = data.conceptoClave;
+        data.excerpt = data.conceptoClave || data.metaDesc;
     } else if (type === 'guias') {
         data.nivel = document.getElementById('guiaNivel').value || '';
         data.tiempo = document.getElementById('guiaTiempo').value || '';
-        data.pasos = document.getElementById('guiaPasos').value || '';
+        data.pasos = richHtml;
         data.herramienta = document.getElementById('guiaHerramienta').value || '';
         data.excerpt = data.metaDesc;
     } else if (type === 'comparativas') {
@@ -327,15 +782,20 @@ contentForm.addEventListener('submit', async (e) => {
         data.entidadB = document.getElementById('compEntidadB').value || '';
         data.ventajasA = document.getElementById('compVentajasA').value || '';
         data.ventajasB = document.getElementById('compVentajasB').value || '';
-        data.veredicto = document.getElementById('compVeredicto').value || '';
+        data.desventajasA = document.getElementById('compDesventajasA')?.value || '';
+        data.desventajasB = document.getElementById('compDesventajasB')?.value || '';
+        data.veredicto = richHtml;
         data.excerpt = data.metaDesc;
     } else if (type === 'glosario') {
         data.termino = document.getElementById('glosTermino').value || '';
-        data.definicion = document.getElementById('glosDefinicion').value || '';
+        data.definicion = richHtml;
         data.ejemplo = document.getElementById('glosEjemplo').value || '';
-        data.excerpt = data.definicion;
+        data.consejos = document.getElementById('glosConsejos')?.value || '';
+        const plainDef = String(richHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        data.excerpt = data.metaDesc || plainDef.slice(0, 160);
     } else if (type === 'tips') {
         data.idea = document.getElementById('tipIdea').value || '';
+        if (!data.title) data.title = data.idea;
         data.consejo = document.getElementById('tipConsejo').value || '';
         data.icono = document.getElementById('tipIcono').value || '💡';
         data.excerpt = data.consejo;
@@ -350,7 +810,9 @@ contentForm.addEventListener('submit', async (e) => {
         publishStatus.textContent = "¡Contenido publicado con éxito! 🎉";
         publishStatus.className = "status-msg status-success";
         
-        // Limpiar formulario y reiniciar state visual
+        // Limpiar formulario, borrador y reiniciar state visual
+        clearSavedDraft();
+        slugManuallyEdited = false;
         contentForm.reset();
         if (noticiaQuill) noticiaQuill.root.innerHTML = '';
         postType.dispatchEvent(new Event('change'));
@@ -432,6 +894,7 @@ function renderListaArticulos(filtro = '') {
                     <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-top:4px; font-size:0.78rem; color:var(--text-muted);">
                         <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(fecha)}</span>
                         ${getImageStatusBadge(art.imageUrl)}
+                        ${getWordCountStatusBadge(art.collection, art)}
                     </div>
                 </div>
                 <div style="display:flex; gap:0.5rem; align-items:center;">
@@ -517,13 +980,22 @@ editFilterInput?.addEventListener('input', (e) => {
 btnReloadArticles?.addEventListener('click', cargarListaArticulos);
 
 function toggleEditExtraFields(coleccion) {
+    document.getElementById('editNoticiaExtra')?.classList.add('hidden');
     document.getElementById('editResumenExtra')?.classList.add('hidden');
     document.getElementById('editGuiaExtra')?.classList.add('hidden');
     document.getElementById('editCompExtra')?.classList.add('hidden');
     document.getElementById('editGlosExtra')?.classList.add('hidden');
+    document.getElementById('editTipExtra')?.classList.add('hidden');
+
+    const richGroup = document.getElementById('editRichContentGroup');
+    const isTip = coleccion === 'tips';
+    richGroup?.classList.toggle('hidden', isTip);
 
     const labelEl = document.getElementById('editContenidoLabel');
-    if (coleccion === 'resumenes') {
+    if (coleccion === 'noticias') {
+        document.getElementById('editNoticiaExtra')?.classList.remove('hidden');
+        if (labelEl) labelEl.textContent = 'Contenido Principal (actualizar con datos nuevos)';
+    } else if (coleccion === 'resumenes') {
         document.getElementById('editResumenExtra')?.classList.remove('hidden');
         if (labelEl) labelEl.textContent = 'Desarrollo del Resumen';
     } else if (coleccion === 'guias') {
@@ -531,10 +1003,12 @@ function toggleEditExtraFields(coleccion) {
         if (labelEl) labelEl.textContent = 'Pasos a Seguir';
     } else if (coleccion === 'comparativas') {
         document.getElementById('editCompExtra')?.classList.remove('hidden');
-        if (labelEl) labelEl.textContent = 'Veredicto Final';
+        if (labelEl) labelEl.textContent = 'Análisis, Tabla Comparativa y Veredicto Final';
     } else if (coleccion === 'glosario') {
         document.getElementById('editGlosExtra')?.classList.remove('hidden');
-        if (labelEl) labelEl.textContent = 'Definición';
+        if (labelEl) labelEl.textContent = 'Definición Completa';
+    } else if (coleccion === 'tips') {
+        document.getElementById('editTipExtra')?.classList.remove('hidden');
     } else {
         if (labelEl) labelEl.textContent = 'Contenido Principal (actualizar con datos nuevos)';
     }
@@ -569,7 +1043,10 @@ async function cargarDocumentoParaEditar(coleccion, docId) {
 
         toggleEditExtraFields(coleccion);
 
-        if (coleccion === 'resumenes') {
+        if (coleccion === 'noticias') {
+            const nf = document.getElementById('editNoticiaFuente');
+            if (nf) nf.value = data.fuenteUrl || '';
+        } else if (coleccion === 'resumenes') {
             document.getElementById('editResumenBiblio').value = data.bibliografia || '';
         } else if (coleccion === 'guias') {
             document.getElementById('editGuiaNivel').value = data.nivel || 'Principiante';
@@ -580,9 +1057,20 @@ async function cargarDocumentoParaEditar(coleccion, docId) {
             document.getElementById('editCompEntidadB').value = data.entidadB || '';
             document.getElementById('editCompVentajasA').value = data.ventajasA || '';
             document.getElementById('editCompVentajasB').value = data.ventajasB || '';
+            const da = document.getElementById('editCompDesventajasA');
+            const dbField = document.getElementById('editCompDesventajasB');
+            if (da) da.value = data.desventajasA || '';
+            if (dbField) dbField.value = data.desventajasB || '';
         } else if (coleccion === 'glosario') {
             document.getElementById('editGlosTermino').value = data.termino || '';
             document.getElementById('editGlosEjemplo').value = data.ejemplo || '';
+            const gc = document.getElementById('editGlosConsejos');
+            if (gc) gc.value = data.consejos || '';
+        } else if (coleccion === 'tips') {
+            const ti = document.getElementById('editTipIcono');
+            const tc = document.getElementById('editTipConsejo');
+            if (ti) ti.value = data.icono || '💡';
+            if (tc) tc.value = data.consejo || data.excerpt || '';
         }
 
         const contentStr =
@@ -592,7 +1080,12 @@ async function cargarDocumentoParaEditar(coleccion, docId) {
             (data.contenido || '');
         document.getElementById('editContenido').value = contentStr;
         if (editQuill) {
-            editQuill.root.innerHTML = contentStr;
+            if (editQuill.clipboard && typeof editQuill.clipboard.dangerouslyPasteHTML === 'function') {
+                editQuill.setText('');
+                editQuill.clipboard.dangerouslyPasteHTML(0, contentStr);
+            } else {
+                editQuill.root.innerHTML = contentStr;
+            }
         }
 
         editingDocIdEl.textContent = docId;
@@ -620,6 +1113,7 @@ async function cargarDocumentoParaEditar(coleccion, docId) {
         }
 
         editFormWrapper.classList.remove('hidden');
+        updateEditWordMeter();
         mostrarEditStatus(editSearchStatus, '✅ Documento cargado. Edita los campos y guarda.', 'status-success');
         editFormWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -645,6 +1139,18 @@ btnBuscarDoc?.addEventListener('click', () => {
 btnGuardarEdit.addEventListener('click', async () => {
     if (!editTargetDocRef) return;
 
+    const editRule = MIN_WORDS_BY_TYPE[editTargetCollection];
+    const editWords = getEditWordCount(editTargetCollection);
+    if (editRule && editWords < editRule.min) {
+        mostrarEditStatus(
+            editSaveStatus,
+            `❌ No se puede guardar todavía: el artículo tiene ${editWords} palabras y el mínimo para ${editRule.label} es de ${editRule.min} palabras.`,
+            'error-msg'
+        );
+        updateEditWordMeter();
+        return;
+    }
+
     btnGuardarEdit.disabled = true;
     mostrarEditStatus(editSaveStatus, 'Guardando cambios...', 'status-loading');
 
@@ -664,7 +1170,10 @@ btnGuardarEdit.addEventListener('click', async () => {
     };
 
     // Guardar en los campos correctos según el tipo de colección
-    if (editTargetCollection === 'resumenes') {
+    if (editTargetCollection === 'noticias') {
+        nuevosDatos.contenido = contenidoEditado;
+        nuevosDatos.fuenteUrl = document.getElementById('editNoticiaFuente')?.value || '';
+    } else if (editTargetCollection === 'resumenes') {
         nuevosDatos.contenido = contenidoEditado;
         nuevosDatos.bibliografia = document.getElementById('editResumenBiblio').value;
     } else if (editTargetCollection === 'guias') {
@@ -678,10 +1187,18 @@ btnGuardarEdit.addEventListener('click', async () => {
         nuevosDatos.entidadB = document.getElementById('editCompEntidadB').value;
         nuevosDatos.ventajasA = document.getElementById('editCompVentajasA').value;
         nuevosDatos.ventajasB = document.getElementById('editCompVentajasB').value;
+        nuevosDatos.desventajasA = document.getElementById('editCompDesventajasA')?.value || '';
+        nuevosDatos.desventajasB = document.getElementById('editCompDesventajasB')?.value || '';
     } else if (editTargetCollection === 'glosario') {
         nuevosDatos.definicion = contenidoEditado;
         nuevosDatos.termino = document.getElementById('editGlosTermino').value;
         nuevosDatos.ejemplo = document.getElementById('editGlosEjemplo').value;
+        nuevosDatos.consejos = document.getElementById('editGlosConsejos')?.value || '';
+    } else if (editTargetCollection === 'tips') {
+        nuevosDatos.idea = nuevosDatos.title;
+        nuevosDatos.icono = document.getElementById('editTipIcono')?.value || '💡';
+        nuevosDatos.consejo = document.getElementById('editTipConsejo')?.value || '';
+        nuevosDatos.excerpt = nuevosDatos.consejo;
     } else {
         nuevosDatos.contenido = contenidoEditado;
     }
@@ -695,7 +1212,7 @@ btnGuardarEdit.addEventListener('click', async () => {
         }
 
         await updateDoc(editTargetDocRef, nuevosDatos);
-        mostrarEditStatus(editSaveStatus, '✅ ¡Contenido actualizado con éxito! Google indexará la nueva versión pronto.', 'status-success');
+        mostrarEditStatus(editSaveStatus, '✅ ¡Contenido actualizado en Firestore! Ejecuta "npm run deploy" para actualizar los HTML estáticos y el sitemap.', 'status-success');
         cargarListaArticulos();
         cargarMetricasDashboard();
         setTimeout(() => resetEditForm(), 3000);
@@ -738,18 +1255,27 @@ async function cargarMensajes() {
     container.innerHTML = '<p class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i> Cargando mensajes...</p>';
     
     try {
-        const q = query(collection(db, "mensajes_contacto"), orderBy("fecha", "desc"));
-        const snapshot = await getDocs(q);
+        const snapshot = await getDocs(collection(db, "mensajes_contacto"));
         
         if(snapshot.empty) {
             container.innerHTML = '<p class="text-muted">No hay mensajes de contacto aún.</p>';
             return;
         }
+
+        const getMsgTime = (fecha) => {
+            if (!fecha) return 0;
+            if (typeof fecha.toDate === 'function') return fecha.toDate().getTime();
+            const parsed = Date.parse(fecha);
+            return Number.isNaN(parsed) ? 0 : parsed;
+        };
+
+        const docsOrdenados = [...snapshot.docs].sort((a, b) => getMsgTime(b.data().fecha) - getMsgTime(a.data().fecha));
         
         let html = '';
-        snapshot.forEach(docSnap => {
+        docsOrdenados.forEach(docSnap => {
             const data = docSnap.data();
-            const date = data.fecha ? new Date(data.fecha).toLocaleString() : 'Fecha desconocida';
+            const msgMs = getMsgTime(data.fecha);
+            const date = msgMs ? new Date(msgMs).toLocaleString('es-CO') : 'Fecha desconocida';
             const nombreSafe = escapeHtml(data.nombre || 'Sin nombre');
             const emailSafe = escapeHtml(data.email || '');
             const asuntoSafe = escapeHtml(data.asunto || 'Sin asunto');

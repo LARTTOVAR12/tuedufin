@@ -5,17 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="/">
     <title>TuEduFin - Leyendo Artículo</title>
+    <meta name="robots" content="noindex, follow">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="favicon.png">
-    <!-- Google Fonts -->
+    <!-- Google Fonts & Preconnect (Core Web Vitals) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <!-- FontAwesome para íconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles-v2.css">
     <!-- Quill snow css for viewing -->
-    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
     <!-- Estilos específicos para la lectura de artículo -->
     <style>
         .article-hero {
@@ -71,6 +76,23 @@
 
         .article-content p {
             margin-bottom: 1.5rem;
+        }
+
+        .article-content img,
+        .article-body-content img,
+        .ql-editor img {
+            max-width: min(100%, 720px);
+            width: auto;
+            height: auto;
+            display: block;
+            margin: 1.5rem auto;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .article-body-content.ql-editor {
+            overflow-x: hidden;
+            overflow-wrap: break-word;
         }
 
         .skeleton-loader {
@@ -194,14 +216,107 @@
             transform: translateY(-3px);
             border-color: var(--primary-color);
         }
+
+        /* Bloque de autoría (E-E-A-T) y descargo financiero */
+        .author-box {
+            display: flex;
+            gap: 1.25rem;
+            align-items: flex-start;
+            margin-top: 2.25rem;
+            padding: 1.4rem 1.5rem;
+            background: rgba(59, 130, 246, 0.06);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            border-radius: 14px;
+        }
+        .author-avatar {
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: #fff;
+        }
+        .author-info h4 {
+            margin: 0 0 0.25rem;
+            color: var(--text-main);
+            font-size: 1.05rem;
+        }
+        .author-info .author-role {
+            display: inline-block;
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            font-weight: 600;
+            margin-bottom: 0.45rem;
+        }
+        .author-info p {
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+        .author-info a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .author-info a:hover {
+            text-decoration: underline;
+        }
+        .financial-disclaimer-box {
+            margin-top: 1.5rem;
+            padding: 1rem 1.25rem;
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-left: 4px solid #f59e0b;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+        .financial-disclaimer-box strong {
+            color: #fbbf24;
+        }
+        .financial-disclaimer-box a {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+        @media (max-width: 600px) {
+            .author-box { flex-direction: column; }
+        }
     </style>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
       gtag('js', new Date());
-
       gtag('config', 'G-MF9P45DT9S');
     </script>
     <!-- Google AdSense -->
@@ -230,7 +345,7 @@
                 <a href="calculadoras.html"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
                 <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
                 <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
-                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+                <a href="nosotros.html"><i class="fa-solid fa-users"></i> Nosotros</a>
             </nav>
             <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
                 <span></span><span></span><span></span>
@@ -266,6 +381,21 @@
                 <div class="skeleton-loader" style="width: 60%;"></div>
             </div>
             <!-- SSR_ARTICLE_END -->
+
+            <!-- Descargo de responsabilidad financiera -->
+            <aside class="financial-disclaimer-box" aria-label="Aviso de responsabilidad financiera">
+                <strong><i class="fa-solid fa-circle-info"></i> Aviso educativo:</strong> Este artículo tiene fines exclusivamente informativos y de educación financiera; no constituye asesoría financiera, de inversión ni tributaria personalizada. Consulta nuestros <a href="terminos.html">Términos y Descargo Financiero</a>.
+            </aside>
+
+            <!-- Bloque de autoría (E-E-A-T) -->
+            <section class="author-box" aria-label="Sobre el autor">
+                <div class="author-avatar" aria-hidden="true">LT</div>
+                <div class="author-info">
+                    <h4>Leider Tovar</h4>
+                    <span class="author-role">Fundador y Editor de TuEduFin</span>
+                    <p>Divulgador de educación financiera personal en Colombia. Escribe guías prácticas sobre ahorro, inversión en CDT, impuestos DIAN y manejo inteligente del crédito basadas en fuentes oficiales. <a href="nosotros.html">Conoce más sobre nuestro equipo editorial &rarr;</a></p>
+                </div>
+            </section>
 
             <!-- Artículos Relacionados -->
             <section id="related-articles-section" class="related-section hidden" aria-labelledby="related-heading">
@@ -313,14 +443,29 @@
     </main>
 
     <footer class="glass-footer" style="margin-top: 2rem;">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <h3>TuEduFin</h3>
+                <p>Haciendo la economía fácil para todos.</p>
+            </div>
+            <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
+                <a href="privacidad.html">Política de Privacidad</a>
+                <a href="cookies.html">Política de Cookies</a>
+                <a href="terminos.html">Términos y Descargo</a>
+            </div>
+        </div>
         <div class="container text-center copy">
-            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
         </div>
     </footer>
 
+    <script src="js/cookie-banner.js" defer></script>
+
     <!-- Firebase y Lógica -->
     <script type="module" src="js/firebase-config.js"></script>
-    <script type="module" src="js/articulo.js"></script>
+    <script type="module" src="js/articulo.js?v=20261218"></script>
     <script type="module">
         import { initIndicators } from './js/indicadores.js';
         import { initNewsletter }  from './js/newsletter.js';

@@ -77,10 +77,276 @@ body {
 
 .layout {
     display: grid;
-    grid-template-columns: 2.5fr 1fr;
+    grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr);
     gap: 2rem;
     margin-top: 2rem;
     margin-bottom: 4rem;
+}
+
+.main-content,
+.sidebar {
+    min-width: 0;
+}
+
+.article-content img,
+.article-body-content img,
+.ql-editor img {
+    max-width: min(100%, 720px);
+    width: auto;
+    height: auto;
+    display: block;
+    margin: 1.5rem auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.ql-align-justify { text-align: justify !important; }
+.ql-align-center  { text-align: center !important; }
+.ql-align-right   { text-align: right !important; }
+.ql-align-left    { text-align: left !important; }
+
+/* Tablas dentro de artículos (responsivas y con estilo vidrio oscuro) */
+.article-content table,
+.article-body-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.75rem 0;
+    font-size: 0.95rem;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.article-content table tbody,
+.article-body-content table tbody {
+    display: table;
+    width: 100%;
+    min-width: 480px;
+}
+
+.article-content table th,
+.article-content table td,
+.article-body-content table th,
+.article-body-content table td {
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    text-align: left;
+    color: #e2e8f0 !important;
+    background-color: transparent !important;
+    vertical-align: top;
+}
+
+.article-content table td *,
+.article-content table th *,
+.article-body-content table td *,
+.article-body-content table th * {
+    color: inherit !important;
+    background-color: transparent !important;
+}
+
+.article-content table tr:first-child td,
+.article-content table th,
+.article-body-content table tr:first-child td,
+.article-body-content table th {
+    background: rgba(59, 130, 246, 0.24) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+.article-content table tr:nth-child(even) td,
+.article-body-content table tr:nth-child(even) td {
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* ═══ TABLA DE CONTENIDOS (TOC) EN ARTÍCULOS ═══ */
+.article-content h2,
+.article-content h3,
+.article-body-content h2,
+.article-body-content h3 {
+    scroll-margin-top: 90px;
+}
+
+.article-toc {
+    margin: 0 0 2rem;
+    padding: 1.25rem 1.5rem;
+    background: rgba(59, 130, 246, 0.07);
+    border: 1px solid rgba(59, 130, 246, 0.24);
+    border-left: 4px solid var(--primary-color);
+    border-radius: 14px;
+}
+
+.article-toc summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-main);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.article-toc summary::-webkit-details-marker { display: none; }
+
+.article-toc summary::after {
+    content: '▾';
+    font-size: 0.9rem;
+    color: var(--primary-color);
+    transition: transform 0.2s ease;
+}
+
+.article-toc[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.article-toc ol {
+    margin: 0.9rem 0 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.article-toc li {
+    color: var(--text-muted);
+    font-size: 0.93rem;
+    line-height: 1.45;
+}
+
+.article-toc li.toc-sub {
+    margin-left: 1rem;
+    list-style-type: disc;
+    font-size: 0.88rem;
+}
+
+.article-toc a {
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.article-toc a:hover {
+    color: var(--primary-color);
+    text-decoration: underline;
+}
+
+/* ═══ CTA CONTEXTUAL A CALCULADORAS ═══ */
+.calc-contextual-cta {
+    margin-top: 2rem;
+    padding: 1.4rem 1.6rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.12));
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+}
+
+.calc-cta-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    flex: 1 1 280px;
+}
+
+.calc-cta-icon {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.calc-cta-info h4 {
+    margin: 0 0 0.25rem;
+    color: var(--text-main);
+    font-size: 1.05rem;
+}
+
+.calc-cta-info p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+/* ═══ ACORDEÓN FAQ (CALCULADORAS / ARTÍCULOS) ═══ */
+.faq-section {
+    padding: 2.25rem;
+    margin: 2.5rem 0;
+}
+
+.faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 1.25rem;
+}
+
+.faq-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    transition: border-color 0.2s ease;
+}
+
+.faq-item[open] {
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+.faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: 1rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.faq-item summary::-webkit-details-marker { display: none; }
+
+.faq-item summary::after {
+    content: '+';
+    font-size: 1.25rem;
+    color: var(--primary-color);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.faq-item[open] summary::after {
+    content: '−';
+}
+
+.faq-item p {
+    margin: 0.85rem 0 0;
+    color: var(--text-muted);
+    line-height: 1.7;
+    font-size: 0.94rem;
+}
+
+html.theme-light .article-toc {
+    background: rgba(37, 99, 235, 0.06);
+    border-color: rgba(37, 99, 235, 0.2);
+}
+
+html.theme-light .faq-item {
+    background: rgba(255, 255, 255, 0.85);
 }
 
 @media (max-width: 992px) {
@@ -155,6 +421,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1.75rem;
     height: 64px;
 }
 
@@ -1192,7 +1459,7 @@ body {
 }
 
 .text-muted {
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--text-muted);
 }
 
 .btn-sm {
@@ -1308,8 +1575,45 @@ html.theme-light .blob {
 
 html.theme-light .glass-header,
 html.theme-light .glass-header.scrolled {
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
     border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+html.theme-light .glass-header::before,
+html.theme-light .glass-header.scrolled::before {
+    background: rgba(255, 255, 255, 0.95);
+    border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+html.theme-light .glass-header.scrolled {
+    box-shadow: 0 2px 18px rgba(15, 23, 42, 0.08);
+}
+
+html.theme-light .article-content table,
+html.theme-light .article-body-content table {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+html.theme-light .article-content table th,
+html.theme-light .article-content table td,
+html.theme-light .article-body-content table th,
+html.theme-light .article-body-content table td {
+    color: #334155 !important;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+html.theme-light .article-content table tr:first-child td,
+html.theme-light .article-content table th,
+html.theme-light .article-body-content table tr:first-child td,
+html.theme-light .article-body-content table th {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+html.theme-light .article-content table tr:nth-child(even) td,
+html.theme-light .article-body-content table tr:nth-child(even) td {
+    background: #f8fafc !important;
 }
 
 html.theme-light .glass-footer {
@@ -1356,6 +1660,16 @@ html.theme-light .ql-toolbar.ql-snow {
     gap: 0.5rem;
     margin-left: auto;
     margin-right: 0.5rem;
+}
+
+@media (min-width: 993px) {
+    .nav-links {
+        margin-left: auto;
+    }
+    .header-ui-tools {
+        margin-left: 0.5rem;
+        margin-right: 0;
+    }
 }
 
 .ui-icon-btn {

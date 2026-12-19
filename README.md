@@ -1,37 +1,49 @@
 # TuEduFin 📈
 
-Bienvenido a **TuEduFin**, una plataforma web moderna y escalable dedicada a la educación financiera, economía práctica y el ahorro. Su diseño visual se basa en el concepto contemporáneo de *Glassmorphism* (elementos de aspecto cristalino y fondos difuminados), el cual ofrece una interfaz de usuario atractiva y visualmente llamativa.
+Plataforma web de educación financiera, noticias económicas, guías prácticas y calculadoras gratuitas enfocada en Colombia (**tuedufin.com**). Construida con arquitectura estática/híbrida de alto rendimiento sobre **Firebase Hosting** y **Cloud Firestore** (compatible con plan Spark, sin servidor backend obligatorio).
 
-## 🎯 ¿Qué es esta función web?
+## 🚀 Funcionalidades Principales
 
-TuEduFin es un portal de contenido dinámico (CMS - Content Management System propio). En él los usuarios pueden educarse financieramente a través de diversos formatos de aprendizaje. Posee una base de datos soportada por **Firebase** (Firestore y Cloud Storage) que permite extraer, guardar y renderizar datos en tiempo real sin requerir un backend monolítico tradicional de servidor.
+- **Generador Estático (SSG) + SEO Avanzado:** `build-articles.js` consulta Firestore vía API REST pública, pre-renderiza cada artículo en `/articulos/<slug>.html` con redirecciones limpias desde IDs antiguos, genera metadatos completos (Open Graph, Twitter Card, `canonical`, JSON-LD `Article`, `BreadcrumbList`, `HowTo` y `DefinedTerm`), tabla de contenidos automática, CTAs contextuales hacia calculadoras, portada pre-renderizada (`index.html`) y `sitemap.xml`.
+- **Calculadoras Financieras Gratuitas (`calculadoras.html`):**
+  - Presupuesto Regla 50/30/20
+  - Simulador de CDT e Interés Compuesto (con aportes mensuales y retención en la fuente del 4%)
+  - Simulador de Crédito / Cuotas (conversión E.A. a M.V.)
+  - Fondo de Emergencia
+  - Calculadora de 4×1000 (GMF) y Conversor UVT ↔ COP
+  - Test de Salud Financiera (0–100)
+  - Consulta de Topes y Turno de Renta DIAN
+- **Hemeroteca (`noticias.html`):** Archivo filtrable por categoría (`noticias`, `resumenes`, `guias`, `comparativas`, `glosario`) con búsqueda en vivo y paginación.
+- **Panel de Administración (`admin.html`):** Protegido con Firebase Auth + Firestore Security Rules, editor enriquecido Quill v2 (con soporte de tablas e imágenes en Cloudinary), contador de palabras para estándares SEO/AdSense, autoguardado de borradores, vista previa sanitizada, métricas, gestión de mensajes de contacto, suscriptores (exportación CSV) y plantillas de boletín.
+- **PWA y Experiencia de Lectura:** Service Worker (`sw.js`), `manifest.json`, modo claro/oscuro sincronizado entre pestañas, artículos guardados en `localStorage`, control de tamaño de letra (`A-`/`A`/`A+`) e indicadores económicos en vivo (TRM y criptomonedas).
+- **Seguridad y Privacidad:** Reglas estrictas en `firestore.rules` y `storage.rules` (default deny, validación de tipos/longitudes y timestamps de servidor `request.time`), sanitización HTML contra XSS (`js/sanitize.js` y SSG), protección anti-spam en contacto/newsletter y **Google Consent Mode v2** integrado con el aviso de cookies (`js/cookie-banner.js`).
 
-### Principales módulos de la plataforma:
-- **Lector de Artículos Dinámico:** Presenta noticias y guías con imágenes integradas que varían según el "slug" desde la base de datos de manera dinámica en la página.
-- **Panel de Administrador Avanzado:** Un sistema interno restringido por correo electrónico y contraseña donde el administrador del sitio puede publicar y estructurar rápidamente diferentes tipos de post, sin necesidad de tocar el código (ej. Resúmenes Académicos, Guías Prácticas, Comparativas o Tip Rápido).
-- **Adecuamiento para Google AdSense:** Todo el SEO de la plataforma, incluyendo metadatos, estructuración y sus documentos legales (Privacidad, Cookies, Contacto) están hechos específicamente para cumplir con las rigurosas normativas de AdSense para monetizar la publicidad.
+## 📂 Estructura del Proyecto
 
-## ⚙️ ¿Para qué sirve?
+- `index.html`, `noticias.html`, `calculadoras.html`, `articulo.html` — Páginas principales y plantilla base de artículos.
+- `nosotros.html`, `contacto.html`, `privacidad.html`, `cookies.html`, `terminos.html`, `baja.html` — Páginas institucionales, legales y baja de boletín.
+- `admin.html` — Panel de administración (excluido con `noindex` y `robots.txt`).
+- `js/` — Lógica modular ES6 (`app.js`, `articulo.js`, `hemeroteca.js`, `admin.js`, `ui-enhancements.js`, `sanitize.js`, `cookie-banner.js`, `indicadores.js`, `newsletter.js`, `contacto.js`, `baja.js`, `firebase-config.js`).
+- `css/` — Estilos globales (`styles-v2.css`) y del panel (`admin.css`).
+- `build-articles.js` — Generador estático de `/articulos/*.html`, portada `index.html` y `sitemap.xml`.
+- `generate-sitemap.js` — Regenerador independiente de `sitemap.xml` (alineado por slugs con `build-articles.js`).
+- `firestore.rules`, `storage.rules`, `firebase.json` — Configuración y seguridad de Firebase.
+- `sw.js`, `manifest.json`, `robots.txt`, `ads.txt` — PWA, indexación y monetización.
 
-1. **Monetización (AdSense):** Aumentar el tráfico orgánico educando sobre decisiones financieras cotidianas para rentabilizar la web con anuncios.
-2. **Educación Estructurada:** Dividir el contenido orgánico en categorías específicas para el usuario: *Tips ultra cortos, Guias Paso a Paso, Glosarios y Novedades*.
-3. **Escalabilidad Sin Mantenimiento:** Al no depender de una plataforma CMS pesada ni gestionar bases de datos de servidores de backend, el administrador puede almacenar la información directamente en Google Firebase a un costo mínimo y un mantenimiento de servidores casi nulo.
+## 🛠️ Comandos Útiles
 
-## 🚀 ¿Por qué se hizo de esta manera (Tecnologías elegidas)?
+```bash
+# Pre-renderizar artículos estáticos (/articulos/*.html), index.html y sitemap.xml
+npm run build
 
-- **HTML5 y CSS3 Vanilla:** La estructura semántica y de estilos minimiza el tiempo de carga ya que prescindimos de librerías de estilos gigantes. Es crucial para el puntaje SEO de Google Core Web Vitals y para mantener el estilo exacto de "Glassmorphism" con animaciones suaves.
-- **JavaScript Modular (ES6):** El manejo de todo el flujo, la carga del DOM y la comunicación con la base de datos se basa en JS integrado e importando librerías estrictamente necesarias para el Auth y la Data de Firebase.
-- **Firebase Firestore:** ¿Por qué NoSQL? La estructura de los tipos de publicaciones (Noticias, Comparativas, Consejos, Glosario) son radicalmente distintas en campos de datos entre sí. Firestore permite insertar datos flexibles según el autor e inyectarlos de forma rápida al DOM de `index.html` y `articulo.html`.
+# Regenerar solo sitemap.xml (con slugs amigables)
+npm run sitemap
 
-## 📂 Organización de Directorios
+# Construir y desplegar solo Firebase Hosting
+npm run deploy
 
-- `/css/`: Estilos globales y diseño del Admin.
-- `/js/`:
-  - `app.js`: Obtiene e imprime datos en pantalla (Página Principal).
-  - `admin.js`: Controla la autenticación, maneja el formulario inteligente y la subida de datos/imagenes.
-  - `articulo.js`: Carga individualmente un artículo guiado por el ID para la lectura completa.
-  - `firebase-config.js`: Centraliza las credenciales de conexión con el backend asombroso de Google.
-- `/Archivos HTML`: Páginas modulares para inicio, roles de administrador, artículos de lectura y requerimientos de términos legales.
+# Construir y desplegar Hosting + reglas de Firestore y Storage
+npm run deploy:all
+```
 
----
-_Hecho para revolucionar la educación financiera de manera accesible y tecnológica._
+> **Nota:** Después de publicar o editar artículos desde `admin.html`, ejecuta `npm run deploy` para actualizar los archivos estáticos en `/articulos/`, `index.html` y `sitemap.xml`.

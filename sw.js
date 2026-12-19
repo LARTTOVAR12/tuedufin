@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tuedufin-v1';
+const CACHE_NAME = 'tuedufin-v6';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // Solo cachear recursos del mismo origen (no interceptar Firestore, Cloudinary, AdSense, APIs externas)
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/admin')) return;
+  if (url.pathname.startsWith('/admin') || url.pathname === '/js/admin.js') return;
 
   // Estrategia Network-First con respaldo offline
   event.respondWith(
@@ -43,6 +43,13 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('/index.html')))
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          return caches.match('/index.html');
+        }
+        return Response.error();
+      })
   );
 });

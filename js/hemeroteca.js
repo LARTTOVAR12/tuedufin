@@ -115,10 +115,15 @@ function renderCards(lista, append = false) {
         return;
     }
 
+    const slugify = (str) => String(str || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+
     const fallbackBadge = CATEGORIAS[categoriaActual]?.fallbackBadge || 'Actualidad';
     let batchHTML = '';
     lista.forEach((item, idx) => {
-        const id = encodeURIComponent(item.id);
+        const fileSlug = slugify(item.slug) || slugify(item.title) || item.id;
+        const id = encodeURIComponent(fileSlug);
         let fechaStr = '';
         if (item.createdAt && item.createdAt.toDate) {
             fechaStr = item.createdAt.toDate().toLocaleDateString('es-CO', {

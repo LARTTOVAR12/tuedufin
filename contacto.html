@@ -114,17 +114,36 @@
             }
         }
     </style>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
       gtag('js', new Date());
-
       gtag('config', 'G-MF9P45DT9S');
     </script>
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
 </head>
 <body>
     <div class="blob shape1"></div>
@@ -184,6 +203,12 @@
             <!-- Formulario de Contacto -->
             <div class="contact-form">
                 <form id="contactForm">
+                    <!-- Campo trampa anti-spam (oculto para usuarios reales) -->
+                    <div style="position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;" aria-hidden="true">
+                        <label for="website">Sitio web</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+
                     <div class="form-group">
                         <label for="name">Nombre Completo</label>
                         <input type="text" id="name" class="form-control" placeholder="Ej. Juan Pérez" required>
@@ -213,10 +238,25 @@
     </main>
 
     <footer class="glass-footer">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <h3>TuEduFin</h3>
+                <p>Haciendo la economía fácil para todos.</p>
+            </div>
+            <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
+                <a href="privacidad.html">Política de Privacidad</a>
+                <a href="cookies.html">Política de Cookies</a>
+                <a href="terminos.html">Términos y Descargo</a>
+            </div>
+        </div>
         <div class="container text-center copy">
-            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
         </div>
     </footer>
+    <script src="js/cookie-banner.js" defer></script>
+    <script type="module" src="js/ui-enhancements.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script type="module" src="js/contacto.js"></script>
 </body>

@@ -11,8 +11,8 @@
     <!-- FontAwesome para íconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles-v2.css">
-    <!-- Quill Rich Text Editor -->
-    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <!-- Quill Rich Text Editor v2 (con soporte de tablas) -->
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
     <style>
         .ql-container.glass-input {
             background: rgba(255, 255, 255, 0.05); /* keep the glassmorphism */
@@ -30,10 +30,145 @@
             border-top-left-radius: 8px;
             border-top-right-radius: 8px;
             backdrop-filter: blur(5px);
+            position: relative;
+            z-index: 20;
         }
         .ql-snow .ql-stroke { stroke: var(--text-main); }
         .ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: var(--text-main); }
         .ql-snow .ql-picker { color: var(--text-main); }
+        .ql-snow .ql-picker-options {
+            background: #1e293b !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            border-radius: 8px;
+            color: var(--text-main) !important;
+            z-index: 60 !important;
+        }
+        .ql-snow .ql-picker-item:hover,
+        .ql-snow .ql-picker-item.ql-selected,
+        .ql-snow button:hover .ql-stroke,
+        .ql-snow button.ql-active .ql-stroke {
+            color: #60a5fa !important;
+            stroke: #60a5fa !important;
+        }
+        .ql-snow button:hover .ql-fill,
+        .ql-snow button.ql-active .ql-fill {
+            fill: #60a5fa !important;
+        }
+        .ql-editor .ql-align-justify { text-align: justify; }
+        .ql-editor .ql-align-center  { text-align: center; }
+        .ql-editor .ql-align-right   { text-align: right; }
+        .ql-editor .ql-align-left    { text-align: left; }
+        .ql-editor table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            background: rgba(15, 23, 42, 0.45);
+        }
+        .ql-editor table td,
+        .ql-editor table th {
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            padding: 0.55rem 0.75rem;
+            min-width: 70px;
+            color: #e2e8f0 !important;
+            background-color: transparent !important;
+        }
+        .ql-editor table td *,
+        .ql-editor table th * {
+            color: inherit !important;
+            background-color: transparent !important;
+        }
+        .ql-editor table tr:first-child td,
+        .ql-editor table th {
+            background: rgba(59, 130, 246, 0.18);
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .table-tools-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-bottom: 0.5rem;
+        }
+        .table-tool-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            border-radius: 8px;
+            padding: 0.35rem 0.7rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .table-tool-btn:hover {
+            background: rgba(59, 130, 246, 0.22);
+            border-color: var(--primary-color);
+        }
+        .table-tool-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.22);
+            border-color: #ef4444;
+        }
+        .ql-editor img {
+            max-width: min(100%, 520px);
+            height: auto;
+            display: block;
+            margin: 1rem auto;
+            border-radius: 10px;
+        }
+        .word-meter-box {
+            margin: 1rem 0;
+            padding: 1rem 1.2rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            transition: border-color 0.25s ease, background 0.25s ease;
+        }
+        .word-meter-box.is-low {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+        .word-meter-box.is-ok {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+        .word-meter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.88rem;
+            margin-bottom: 0.55rem;
+        }
+        .word-meter-count {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .word-meter-bar-wrap {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+        .word-meter-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: #ef4444;
+            transition: width 0.2s ease, background 0.25s ease;
+        }
+        .word-meter-box.is-ok .word-meter-bar {
+            background: #10b981;
+        }
+        .word-meter-msg {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+        .word-meter-box.is-low .word-meter-msg { color: #fca5a5; }
+        .word-meter-box.is-ok .word-meter-msg { color: #6ee7b7; }
     </style>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
@@ -124,9 +259,21 @@
 
         <!-- Panel de Creación de Contenido -->
         <section id="dashboardSection" class="glass-card dashboard-box hidden">
-            <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 2rem;">
-                <h2><i class="fa-solid fa-plus-circle" style="color: var(--primary-color);"></i> Crear Nuevo Contenido</h2>
-                <p class="text-muted">Rellena el formulario para publicar instantáneamente en la página principal.</p>
+            <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                    <h2><i class="fa-solid fa-plus-circle" style="color: var(--primary-color);"></i> Crear Nuevo Contenido</h2>
+                    <p class="text-muted">Rellena el formulario para publicar instantáneamente en la página principal.</p>
+                </div>
+                <span id="draftSavedHint" class="text-muted hidden" style="font-size: 0.8rem;"><i class="fa-solid fa-cloud-arrow-up" style="color: #34d399;"></i> Borrador guardado</span>
+            </div>
+
+            <!-- Aviso de borrador guardado -->
+            <div id="draftBanner" class="hidden" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 0.9rem 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+                <span style="font-size: 0.88rem; color: var(--text-main);"><i class="fa-solid fa-file-pen" style="color: #60a5fa;"></i> Tienes un borrador guardado automáticamente.</span>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button type="button" id="btnRestoreDraft" class="btn btn-primary btn-sm">Restaurar</button>
+                    <button type="button" id="btnDiscardDraft" class="btn btn-sm" style="background: rgba(255,255,255,0.1);">Descartar</button>
+                </div>
             </div>
 
             <form id="contentForm">
@@ -176,29 +323,20 @@
                     <!-- 1. Noticia de Actualidad -->
                     <div id="fieldsNoticia" class="type-fields hidden">
                         <div class="form-group">
-                            <label for="noticiaFuente">Fuente / Enlace Original</label>
-                            <input type="url" id="noticiaFuente" class="glass-input" placeholder="Ej: https://larepublica.co/...">
-                        </div>
-                        <div class="form-group">
-                            <label for="noticiaCuerpo">Cuerpo de la Noticia</label>
-                            <div id="noticiaCuerpoEditor" class="glass-input"></div>
-                            <input type="hidden" id="noticiaCuerpo">
+                            <label for="noticiaFuente">Fuente / Enlace Original (se mostrará como referencia)</label>
+                            <input type="url" id="noticiaFuente" class="glass-input" placeholder="Ej: https://www.banrep.gov.co/...">
                         </div>
                     </div>
 
                     <!-- 2. Resumen Académico -->
                     <div id="fieldsResumen" class="type-fields hidden">
                         <div class="form-group">
-                            <label for="resumenConcepto">Concepto Clave</label>
+                            <label for="resumenConcepto">Concepto Clave (introducción)</label>
                             <textarea id="resumenConcepto" class="glass-input" rows="3" placeholder="Párrafo introductorio..."></textarea>
                         </div>
                         <div class="form-group">
-                            <label for="resumenContenido">Contenido Completo</label>
-                            <textarea id="resumenContenido" class="glass-input" rows="8" placeholder="Explicación detallada..."></textarea>
-                        </div>
-                        <div class="form-group">
                             <label for="resumenBiblio">Bibliografía / Referencias</label>
-                            <textarea id="resumenBiblio" class="glass-input" rows="3" placeholder="Fuentes para autoridad SEO..."></textarea>
+                            <textarea id="resumenBiblio" class="glass-input" rows="3" placeholder="Fuentes oficiales, libros o informes para autoridad SEO..."></textarea>
                         </div>
                     </div>
 
@@ -214,43 +352,45 @@
                         </div>
                         <div class="form-group">
                             <label for="guiaTiempo">Tiempo Estimado (min)</label>
-                            <input type="number" id="guiaTiempo" class="glass-input" placeholder="Ej: 5">
-                        </div>
-                        <div class="form-group">
-                            <label for="guiaPasos">Paso a Paso</label>
-                            <textarea id="guiaPasos" class="glass-input" rows="8" placeholder="Contenido estructurado en viñetas o listas..."></textarea>
+                            <input type="number" id="guiaTiempo" class="glass-input" placeholder="Ej: 10">
                         </div>
                         <div class="form-group">
                             <label for="guiaHerramienta">Herramienta Recomendada</label>
-                            <input type="text" id="guiaHerramienta" class="glass-input" placeholder="Ej: App de gastos, Excel...">
+                            <input type="text" id="guiaHerramienta" class="glass-input" placeholder="Ej: Calculadora TuEduFin, Excel...">
                         </div>
                     </div>
 
                     <!-- 4. Comparativa Financiera -->
                     <div id="fieldsComparativa" class="type-fields hidden">
-                        <div style="display: flex; gap: 1rem;">
-                            <div class="form-group" style="flex: 1;">
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <div class="form-group" style="flex: 1; min-width: 220px;">
                                 <label for="compEntidadA">Entidad / Producto A</label>
                                 <input type="text" id="compEntidadA" class="glass-input" placeholder="Ej: Lulo Bank">
                             </div>
-                            <div class="form-group" style="flex: 1;">
+                            <div class="form-group" style="flex: 1; min-width: 220px;">
                                 <label for="compEntidadB">Entidad / Producto B</label>
-                                <input type="text" id="compEntidadB" class="glass-input" placeholder="Ej: Nubank">
+                                <input type="text" id="compEntidadB" class="glass-input" placeholder="Ej: Nu Colombia">
                             </div>
                         </div>
-                        <div style="display: flex; gap: 1rem;">
-                            <div class="form-group" style="flex: 1;">
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <div class="form-group" style="flex: 1; min-width: 220px;">
                                 <label for="compVentajasA">Ventajas Producto A</label>
-                                <textarea id="compVentajasA" class="glass-input" rows="4"></textarea>
+                                <textarea id="compVentajasA" class="glass-input" rows="4" placeholder="Puntos fuertes de la opción A..."></textarea>
                             </div>
-                            <div class="form-group" style="flex: 1;">
+                            <div class="form-group" style="flex: 1; min-width: 220px;">
                                 <label for="compVentajasB">Ventajas Producto B</label>
-                                <textarea id="compVentajasB" class="glass-input" rows="4"></textarea>
+                                <textarea id="compVentajasB" class="glass-input" rows="4" placeholder="Puntos fuertes de la opción B..."></textarea>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label for="compVeredicto">Veredicto Final / Conclusión</label>
-                            <textarea id="compVeredicto" class="glass-input" rows="4" placeholder="¿Cuál recomiendas y por qué?"></textarea>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <div class="form-group" style="flex: 1; min-width: 220px;">
+                                <label for="compDesventajasA">Desventajas / A considerar A (opcional)</label>
+                                <textarea id="compDesventajasA" class="glass-input" rows="3" placeholder="Costos, límites o puntos débiles de A..."></textarea>
+                            </div>
+                            <div class="form-group" style="flex: 1; min-width: 220px;">
+                                <label for="compDesventajasB">Desventajas / A considerar B (opcional)</label>
+                                <textarea id="compDesventajasB" class="glass-input" rows="3" placeholder="Costos, límites o puntos débiles de B..."></textarea>
+                            </div>
                         </div>
                     </div>
 
@@ -261,13 +401,28 @@
                             <input type="text" id="glosTermino" class="glass-input" placeholder="Ej: Tasa de Usura">
                         </div>
                         <div class="form-group">
-                            <label for="glosDefinicion">Definición Corta</label>
-                            <textarea id="glosDefinicion" class="glass-input" rows="4" placeholder="Directo al grano (máx 3 párrafos)..."></textarea>
+                            <label for="glosEjemplo">Ejemplo Práctico en Pesos Colombianos (COP)</label>
+                            <textarea id="glosEjemplo" class="glass-input" rows="4" placeholder="Ej: Si solicitas $5.000.000 a 24 cuotas..."></textarea>
                         </div>
                         <div class="form-group">
-                            <label for="glosEjemplo">Ejemplo Práctico</label>
-                            <textarea id="glosEjemplo" class="glass-input" rows="4" placeholder="Si compras a 36 cuotas..."></textarea>
+                            <label for="glosConsejos">¿Cómo te afecta en Colombia? / Consejos prácticos (opcional)</label>
+                            <textarea id="glosConsejos" class="glass-input" rows="3" placeholder="Errores comunes, recomendaciones prácticas y cómo aprovecharlo..."></textarea>
                         </div>
+                    </div>
+
+                    <!-- Editor Enriquecido Compartido (Noticias, Resúmenes, Guías, Comparativas, Glosario) -->
+                    <div id="richContentGroup" class="form-group hidden">
+                        <label id="richContentLabel" for="noticiaCuerpo">Cuerpo del Artículo (usa H2/H3 para generar Tabla de Contenidos)</label>
+                        <div class="table-tools-bar" data-quill-target="noticia">
+                            <button type="button" class="table-tool-btn" data-table-action="insert"><i class="fa-solid fa-table"></i> Insertar Tabla</button>
+                            <button type="button" class="table-tool-btn" data-table-action="addRow">+ Fila</button>
+                            <button type="button" class="table-tool-btn" data-table-action="addCol">+ Columna</button>
+                            <button type="button" class="table-tool-btn" data-table-action="delRow">- Fila</button>
+                            <button type="button" class="table-tool-btn" data-table-action="delCol">- Columna</button>
+                            <button type="button" class="table-tool-btn danger" data-table-action="delTable"><i class="fa-solid fa-trash"></i> Quitar Tabla</button>
+                        </div>
+                        <div id="noticiaCuerpoEditor" class="glass-input"></div>
+                        <input type="hidden" id="noticiaCuerpo">
                     </div>
 
                     <!-- 6. Tip Rápido -->
@@ -295,7 +450,22 @@
                     </div>
                 </div>
 
-                <button id="btnPublish" type="submit" class="btn btn-primary w-100 hidden" style="margin-top: 1rem;"><i class="fa-solid fa-paper-plane"></i> Publicar Contenido</button>
+                <!-- Medidor de mínimo de palabras para AdSense -->
+                <div id="publishWordMeter" class="word-meter-box hidden" aria-live="polite">
+                    <div class="word-meter-header">
+                        <span><i class="fa-solid fa-spell-check"></i> Requisito de extensión (SEO / AdSense)</span>
+                        <span class="word-meter-count" id="publishWordCount">0 / 500 palabras</span>
+                    </div>
+                    <div class="word-meter-bar-wrap">
+                        <div class="word-meter-bar" id="publishWordBar"></div>
+                    </div>
+                    <p class="word-meter-msg" id="publishWordMsg">Escribe al menos el mínimo requerido para habilitar la publicación.</p>
+                </div>
+
+                <div id="publishActionsRow" class="hidden" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
+                    <button id="btnPreviewCreate" type="button" class="btn" style="background: rgba(255,255,255,0.1); flex: 0 0 auto;"><i class="fa-solid fa-eye"></i> Vista Previa</button>
+                    <button id="btnPublish" type="submit" class="btn btn-primary" style="flex: 1;"><i class="fa-solid fa-paper-plane"></i> Publicar Contenido</button>
+                </div>
                 <div id="publishStatus" class="status-msg hidden"></div>
             </form>
         </section>
@@ -322,6 +492,7 @@
                         <option value="guias">🛠️ Guías Prácticas</option>
                         <option value="comparativas">⚖️ Comparativas</option>
                         <option value="glosario">📖 Glosario</option>
+                        <option value="tips">💡 Tips Rápidos</option>
                     </select>
                 </div>
                 <div style="flex: 2; min-width: 220px;">
@@ -389,6 +560,14 @@
                     <small class="text-muted">Si seleccionas una imagen, se subirá a Cloudinary y reemplazará la portada actual (máx. 5 MB).</small>
                 </div>
 
+                <!-- Campos extra: Noticias -->
+                <div id="editNoticiaExtra" class="hidden">
+                    <div class="form-group">
+                        <label for="editNoticiaFuente">Fuente / Enlace Original (opcional)</label>
+                        <input type="url" id="editNoticiaFuente" class="glass-input" placeholder="Ej: https://www.banrep.gov.co/...">
+                    </div>
+                </div>
+
                 <!-- Campos extra: Resúmenes -->
                 <div id="editResumenExtra" class="hidden">
                     <div class="form-group">
@@ -439,6 +618,16 @@
                         <label for="editCompVentajasB">Ventajas / Detalles Entidad B</label>
                         <textarea id="editCompVentajasB" class="glass-input" rows="3"></textarea>
                     </div>
+                    <div class="form-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+                        <div class="form-group">
+                            <label for="editCompDesventajasA">Desventajas / A considerar A (opcional)</label>
+                            <textarea id="editCompDesventajasA" class="glass-input" rows="2"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="editCompDesventajasB">Desventajas / A considerar B (opcional)</label>
+                            <textarea id="editCompDesventajasB" class="glass-input" rows="2"></textarea>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Campos extra: Glosario -->
@@ -451,10 +640,42 @@
                         <label for="editGlosEjemplo">Ejemplo Práctico</label>
                         <textarea id="editGlosEjemplo" class="glass-input" rows="3"></textarea>
                     </div>
+                    <div class="form-group">
+                        <label for="editGlosConsejos">¿Cómo te afecta en Colombia? / Consejos (opcional)</label>
+                        <textarea id="editGlosConsejos" class="glass-input" rows="3"></textarea>
+                    </div>
                 </div>
 
-                <div class="form-group">
+                <!-- Campos extra: Tips -->
+                <div id="editTipExtra" class="hidden">
+                    <div class="form-group">
+                        <label for="editTipIcono">Icono del Tip</label>
+                        <select id="editTipIcono" class="glass-input">
+                            <option value="💡">💡 Idea</option>
+                            <option value="💰">💰 Dinero</option>
+                            <option value="📈">📈 Gráfico</option>
+                            <option value="⚠️">⚠️ Alerta</option>
+                            <option value="💳">💳 Tarjeta</option>
+                            <option value="🏦">🏦 Banco</option>
+                            <option value="🛑">🛑 Cuidado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTipConsejo">Texto del Consejo</label>
+                        <textarea id="editTipConsejo" class="glass-input" rows="3" maxlength="250"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-group" id="editRichContentGroup">
                     <label id="editContenidoLabel" for="editContenido">Contenido Principal (actualizar con datos nuevos)</label>
+                    <div class="table-tools-bar" data-quill-target="edit">
+                        <button type="button" class="table-tool-btn" data-table-action="insert"><i class="fa-solid fa-table"></i> Insertar Tabla</button>
+                        <button type="button" class="table-tool-btn" data-table-action="addRow">+ Fila</button>
+                        <button type="button" class="table-tool-btn" data-table-action="addCol">+ Columna</button>
+                        <button type="button" class="table-tool-btn" data-table-action="delRow">- Fila</button>
+                        <button type="button" class="table-tool-btn" data-table-action="delCol">- Columna</button>
+                        <button type="button" class="table-tool-btn danger" data-table-action="delTable"><i class="fa-solid fa-trash"></i> Quitar Tabla</button>
+                    </div>
                     <div id="editContenidoEditor" class="glass-input"></div>
                     <input type="hidden" id="editContenido">
                 </div>
@@ -467,7 +688,22 @@
                     </p>
                 </div>
 
-                <div style="display: flex; gap: 1rem;">
+                <!-- Medidor de mínimo de palabras en edición -->
+                <div id="editWordMeter" class="word-meter-box" aria-live="polite">
+                    <div class="word-meter-header">
+                        <span><i class="fa-solid fa-spell-check"></i> Requisito de extensión (SEO / AdSense)</span>
+                        <span class="word-meter-count" id="editWordCount">0 / 500 palabras</span>
+                    </div>
+                    <div class="word-meter-bar-wrap">
+                        <div class="word-meter-bar" id="editWordBar"></div>
+                    </div>
+                    <p class="word-meter-msg" id="editWordMsg">Verifica que el artículo cumpla el mínimo recomendado para AdSense.</p>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <button id="btnPreviewEdit" type="button" class="btn" style="background: rgba(255,255,255,0.1);">
+                        <i class="fa-solid fa-eye"></i> Vista Previa
+                    </button>
                     <button id="btnGuardarEdit" class="btn btn-primary" style="flex: 1;">
                         <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios y Actualizar Fecha
                     </button>
@@ -584,11 +820,25 @@
         </div>
     </div>
 
-    <!-- Quill JS -->
-    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <!-- Modal Vista Previa de Artículo -->
+    <div id="articlePreviewModal" style="display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.86); backdrop-filter: blur(8px); z-index: 9999; justify-content: center; align-items: center; padding: 1rem;">
+        <div class="glass-card" style="width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto; padding: 2rem; position: relative;">
+            <button type="button" id="btnCloseArticlePreview" aria-label="Cerrar vista previa" style="position: absolute; top: 1rem; right: 1rem; background: rgba(255,255,255,0.12); border: 1px solid var(--glass-border); border-radius: 50%; width: 34px; height: 34px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-times"></i></button>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                <span id="apBadge" class="badge">Vista Previa</span>
+                <span id="apWords" class="text-muted" style="font-size: 0.84rem;"></span>
+            </div>
+            <h2 id="apTitle" style="font-size: 1.85rem; margin-bottom: 0.75rem; color: var(--text-main);"></h2>
+            <p id="apExcerpt" class="text-muted" style="font-style: italic; border-left: 3px solid var(--primary-color); padding-left: 0.9rem; margin-bottom: 1.5rem;"></p>
+            <div id="apBody" class="article-content article-body-content ql-editor" style="padding: 0;"></div>
+        </div>
+    </div>
+
+    <!-- Quill JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
     <!-- Firebase SDKs y Script Principal -->
     <script type="module" src="js/firebase-config.js"></script>
     <script type="module" src="js/ui-enhancements.js"></script>
-    <script type="module" src="js/admin.js"></script>
+    <script type="module" src="js/admin.js?v=20261213f"></script>
 </body>
 </html>

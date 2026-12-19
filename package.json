@@ -4,6 +4,7 @@
   "scripts": {
     "build": "node build-articles.js",
     "deploy": "node build-articles.js && firebase deploy --only hosting",
+    "deploy:all": "node build-articles.js && firebase deploy --only hosting,firestore:rules,storage",
     "sitemap": "node generate-sitemap.js"
   }
 }

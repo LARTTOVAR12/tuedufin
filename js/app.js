@@ -2,8 +2,23 @@ import { db } from './firebase-config.js';
 import { collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 import { syncBookmarkButtons } from './ui-enhancements.js';
 
-function bookmarkBtnHtml(id, title, badge) {
-    return `<button type="button" class="btn-bookmark-toggle" data-id="${escapeHtml(id)}" data-title="${escapeHtml(title)}" data-url="articulos/${encodeURIComponent(id)}.html" data-badge="${escapeHtml(badge)}" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>`;
+function slugify(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80);
+}
+
+function getArticleSlug(id, data) {
+    return slugify(data?.slug) || slugify(data?.title) || id;
+}
+
+function bookmarkBtnHtml(id, title, badge, slug) {
+    const fileSlug = encodeURIComponent(slug || id);
+    return `<button type="button" class="btn-bookmark-toggle" data-id="${escapeHtml(id)}" data-title="${escapeHtml(title)}" data-url="articulos/${fileSlug}.html" data-badge="${escapeHtml(badge)}" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>`;
 }
 
 const DEFAULT_IMG = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&q=80&w=400';
@@ -75,7 +90,8 @@ async function cargarNoticias() {
         let html = '';
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const id = encodeURIComponent(doc.id);
+            const slug = getArticleSlug(doc.id, data);
+            const id = encodeURIComponent(slug);
 
             html += `
                 <article class="glass-card news-card">
@@ -86,7 +102,7 @@ async function cargarNoticias() {
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
                         <div class="card-footer-actions">
                             <a href="articulos/${id}.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
-                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Actualidad')}
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Actualidad', slug)}
                         </div>
                     </div>
                 </article>
@@ -118,7 +134,8 @@ async function cargarResumenes() {
         let html = '';
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const id = encodeURIComponent(doc.id);
+            const slug = getArticleSlug(doc.id, data);
+            const id = encodeURIComponent(slug);
 
             html += `
                 <article class="glass-card summary-card">
@@ -128,7 +145,7 @@ async function cargarResumenes() {
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
                         <div class="card-footer-actions">
                             <a href="articulos/${id}.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
-                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Estudio')}
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Estudio', slug)}
                         </div>
                     </div>
                 </article>
@@ -206,7 +223,8 @@ async function cargarGuias() {
         let html = '';
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const id = encodeURIComponent(doc.id);
+            const slug = getArticleSlug(doc.id, data);
+            const id = encodeURIComponent(slug);
 
             html += `
                 <article class="glass-card summary-card">
@@ -216,7 +234,7 @@ async function cargarGuias() {
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
                         <div class="card-footer-actions">
                             <a href="articulos/${id}.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
-                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Guía Práctica')}
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Guía Práctica', slug)}
                         </div>
                     </div>
                 </article>
@@ -248,7 +266,8 @@ async function cargarComparativas() {
         let html = '';
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const id = encodeURIComponent(doc.id);
+            const slug = getArticleSlug(doc.id, data);
+            const id = encodeURIComponent(slug);
 
             html += `
                 <article class="glass-card summary-card">
@@ -258,7 +277,7 @@ async function cargarComparativas() {
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
                         <div class="card-footer-actions">
                             <a href="articulos/${id}.html" class="read-more">Ver Comparativa <i class="fa-solid fa-arrow-right"></i></a>
-                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Comparativa')}
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Comparativa', slug)}
                         </div>
                     </div>
                 </article>
@@ -290,7 +309,8 @@ async function cargarGlosario() {
         let html = '';
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const id = encodeURIComponent(doc.id);
+            const slug = getArticleSlug(doc.id, data);
+            const id = encodeURIComponent(slug);
 
             html += `
                 <article class="glass-card summary-card">
@@ -300,7 +320,7 @@ async function cargarGlosario() {
                         <p>${escapeHtml(data.excerpt || data.metaDesc || '')}</p>
                         <div class="card-footer-actions">
                             <a href="articulos/${id}.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
-                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Glosario')}
+                            ${bookmarkBtnHtml(doc.id, data.title || '', data.badge || data.tags || 'Glosario', slug)}
                         </div>
                     </div>
                 </article>

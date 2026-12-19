@@ -19,13 +19,19 @@ function escapeHtml(str) {
 
 // ─── 1. MODO CLARO / OSCURO ───────────────────────────────────────────
 export function getSavedTheme() {
-    return localStorage.getItem(THEME_KEY) || 'dark';
+    try {
+        return localStorage.getItem(THEME_KEY) || 'dark';
+    } catch {
+        return 'dark';
+    }
 }
 
 export function applyTheme(theme) {
     const isLight = theme === 'light';
     document.documentElement.classList.toggle('theme-light', isLight);
-    localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark');
+    try {
+        localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark');
+    } catch (_) {}
     const btn = document.getElementById('themeToggleBtn');
     if (btn) {
         btn.innerHTML = isLight
@@ -258,6 +264,22 @@ export function initFontSizeControls() {
 
 // ─── INIT AUTOMÁTICO ──────────────────────────────────────────────────
 applyTheme(getSavedTheme());
+
+window.addEventListener('storage', (e) => {
+    if (e.key === THEME_KEY) {
+        applyTheme(e.newValue || 'dark');
+    } else if (e.key === BOOKMARKS_KEY) {
+        updateBookmarkCountBadge();
+        syncBookmarkButtons();
+        renderBookmarksDrawer();
+    }
+});
+
+if ('serviceWorker' in navigator && !window.location.pathname.startsWith('/admin')) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     mountHeaderToolsAndDrawer();

@@ -10,6 +10,9 @@
     <meta name="theme-color" content="#0f172a">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles-v2.css">
@@ -177,17 +180,94 @@
         .calc-cta h3 { font-size: 1.4rem; margin-bottom: 0.5rem; }
         .calc-cta p { color: var(--text-muted); margin-bottom: 1.2rem; }
     </style>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
       gtag('js', new Date());
-
       gtag('config', 'G-MF9P45DT9S');
     </script>
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Cómo funciona la Regla 50/30/20 para organizar el salario en Colombia?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "La Regla 50/30/20 divide tu ingreso mensual neto en tres categorías: 50% para necesidades básicas (arriendo, mercado, servicios, transporte), 30% para deseos o estilo de vida y 20% para ahorro, pago acelerado de deudas o inversión."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo se calcula la rentabilidad real de un CDT en Colombia?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "La rentabilidad de un CDT se calcula aplicando la tasa Efectiva Anual (E.A.) al plazo elegido y descontando la retención en la fuente del 4% sobre los rendimientos financieros generados al vencimiento."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo convertir una tasa Efectiva Anual (E.A.) a Mensual Vencida (M.V.)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No se divide simplemente entre 12. La fórmula financiera correcta es (1 + EA)^(1/12) - 1. Por ejemplo, una tasa del 24% E.A. equivale aproximadamente a 1,81% Mensual Vencido."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cuánto dinero debe tener un Fondo de Emergencia?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Se recomienda acumular entre 3 y 6 meses de tus gastos fijos esenciales en una cuenta de ahorro de alto rendimiento o fondo líquido con disponibilidad inmediata."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cuál es el tope exento del 4×1000 en cuentas como Nequi o Daviplata?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Las cuentas marcadas como exentas del 4×1000 tienen un tope mensual de 350 UVT. En depósitos de bajo monto no marcados como exentos, el límite sin 4×1000 suele ser de 65 UVT mensuales."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Quiénes están obligados a declarar renta ante la DIAN en Colombia?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Están obligadas las personas naturales que en el año gravable anterior superen cualquiera de los topes oficiales: ingresos brutos, consumos con tarjeta, compras o consignaciones iguales o superiores a 1.400 UVT, o patrimonio bruto igual o superior a 4.500 UVT."
+          }
+        }
+      ]
+    }
+    </script>
 </head>
 <body>
     <div class="blob shape1"></div>
@@ -211,7 +291,7 @@
                 <a href="calculadoras.html" class="active"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
                 <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
                 <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
-                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+                <a href="nosotros.html"><i class="fa-solid fa-users"></i> Nosotros</a>
             </nav>
             <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
                 <span></span><span></span><span></span>
@@ -350,10 +430,10 @@
                 <div class="input-group">
                     <label>Período de inversión</label>
                     <div class="period-tabs">
-                        <button class="period-btn" onclick="setPeriod(1)">1 año</button>
-                        <button class="period-btn active" onclick="setPeriod(5)">5 años</button>
-                        <button class="period-btn" onclick="setPeriod(10)">10 años</button>
-                        <button class="period-btn" onclick="setPeriod(20)">20 años</button>
+                        <button type="button" class="period-btn" data-years="1" onclick="setPeriod(1, this)">1 año</button>
+                        <button type="button" class="period-btn active" data-years="5" onclick="setPeriod(5, this)">5 años</button>
+                        <button type="button" class="period-btn" data-years="10" onclick="setPeriod(10, this)">10 años</button>
+                        <button type="button" class="period-btn" data-years="20" onclick="setPeriod(20, this)">20 años</button>
                     </div>
                 </div>
 
@@ -377,8 +457,11 @@
                 <h2 style="margin-bottom:1.5rem;"><i class="fa-solid fa-sack-dollar" style="color:#10b981;"></i> Proyección</h2>
                 <div class="cdt-results">
                     <div class="cdt-result-box highlight">
-                        <div class="label">💰 Valor Final Total</div>
-                        <div class="value" id="cdtTotal" style="color:#34d399;">$7.693.118</div>
+                        <div class="label">💰 Valor Final Neto (después de 4% retención)</div>
+                        <div class="value" id="cdtTotal" style="color:#34d399;">$15.257.963</div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+                            Bruto: <strong id="cdtGrossTotal" style="color:var(--text-main);">$15.435.378</strong> · Retención (4%): <strong id="cdtWithholding" style="color:#f87171;">-$177.415</strong>
+                        </div>
                     </div>
                     <div class="cdt-grid">
                         <div class="cdt-result-box">
@@ -390,12 +473,12 @@
                             <div class="value" id="cdtExtra" style="font-size:1.2rem; color:#a78bfa;">$6.000.000</div>
                         </div>
                         <div class="cdt-result-box">
-                            <div class="label">Ganancia en intereses</div>
-                            <div class="value" id="cdtInterest" style="font-size:1.2rem; color:#34d399;">$2.693.118</div>
+                            <div class="label">Intereses netos</div>
+                            <div class="value" id="cdtInterest" style="font-size:1.2rem; color:#34d399;">$4.257.963</div>
                         </div>
                         <div class="cdt-result-box">
-                            <div class="label">Rentabilidad total</div>
-                            <div class="value" id="cdtROI" style="font-size:1.2rem; color:#fbbf24;">+24.5%</div>
+                            <div class="label">Rentabilidad neta</div>
+                            <div class="value" id="cdtROI" style="font-size:1.2rem; color:#fbbf24;">+38.7%</div>
                         </div>
                     </div>
                     <div style="background:rgba(16,185,129,0.07); border:1px solid rgba(16,185,129,0.2); border-radius:10px; padding:1rem;">
@@ -747,6 +830,50 @@
             </div>
         </div>
 
+        <!-- Guía educativa y descargo financiero -->
+        <section class="glass-card" style="padding: 2.25rem; margin: 2.5rem 0;">
+            <h2 style="margin-bottom: 1rem; color: var(--text-main);"><i class="fa-solid fa-book-open-reader" style="color: var(--primary-color);"></i> Cómo aprovechar estas calculadoras financieras</h2>
+            <p style="color: var(--text-muted); line-height: 1.75; margin-bottom: 1rem;">Nuestras herramientas están diseñadas para ayudarte a tomar mejores decisiones con tu dinero en Colombia. Puedes empezar distribuyendo tu salario con la <strong>Regla 50/30/20</strong>, definir cuánto necesitas ahorrar para tu <strong>Fondo de Emergencia</strong> (idealmente entre 3 y 6 meses de gastos básicos) y simular el rendimiento real de un <strong>CDT o inversión con interés compuesto</strong>.</p>
+            <p style="color: var(--text-muted); line-height: 1.75; margin-bottom: 1.25rem;">Si vas a solicitar un préstamo, usa el <strong>Simulador de Crédito</strong> para convertir tasas Efectivas Anuales (E.A.) a Mensuales Vencidas (M.V.) y conocer el costo real en intereses. Además, puedes verificar topes del <strong>4×1000 en UVT</strong> y estimar tu turno de <strong>Declaración de Renta ante la DIAN</strong>.</p>
+            <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-left: 4px solid #f59e0b; border-radius: 10px; padding: 1rem 1.25rem; font-size: 0.86rem; color: var(--text-muted); line-height: 1.6;">
+                <strong style="color: #fbbf24;"><i class="fa-solid fa-triangle-exclamation"></i> Aviso educativo:</strong> Los resultados de estas calculadoras son estimaciones con fines informativos y de educación financiera. No reemplazan la cotización oficial de tu entidad bancaria ni la asesoría de un contador público. Consulta nuestros <a href="terminos.html" style="color: var(--primary-color); text-decoration: underline;">Términos y Descargo Financiero</a>.
+            </div>
+        </section>
+
+        <!-- Preguntas Frecuentes (FAQ) con Schema FAQPage -->
+        <section class="glass-card faq-section" aria-labelledby="calc-faq-heading">
+            <h2 id="calc-faq-heading" style="color: var(--text-main); margin-bottom: 0.5rem;">
+                <i class="fa-solid fa-circle-question" style="color: var(--accent-color);"></i> Preguntas Frecuentes sobre Finanzas y Calculadoras
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.94rem;">Respuestas rápidas a las dudas más comunes sobre tasas, CDT, 4×1000 y declaración de renta en Colombia.</p>
+            <div class="faq-list">
+                <details class="faq-item" open>
+                    <summary>¿Cómo funciona la Regla 50/30/20 para organizar el salario en Colombia?</summary>
+                    <p>Divide tu ingreso mensual neto (después de descuentos de salud y pensión) en tres bloques: <strong>50% para necesidades básicas</strong> (arriendo, servicios, alimentación, transporte), <strong>30% para deseos</strong> (salidas, entretenimiento, compras personales) y <strong>20% para ahorro o inversión</strong> (fondo de emergencia, CDT o pago de deudas).</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Cómo se calcula la rentabilidad real de un CDT en Colombia?</summary>
+                    <p>Los bancos expresan la tasa en <strong>Efectiva Anual (E.A.)</strong>. El rendimiento depende del capital invertido y los días pactados, y sobre las ganancias obtenidas se descuenta la <strong>retención en la fuente del 4%</strong>. Recuerda comparar siempre la tasa neta frente a la inflación anual.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Cómo convertir una tasa Efectiva Anual (E.A.) a Mensual Vencida (M.V.)?</summary>
+                    <p>Una tasa E.A. no se divide entre 12 de forma lineal. La fórmula exacta es <code>(1 + EA)^(1/12) - 1</code>. Nuestro <strong>Simulador de Crédito</strong> hace esta conversión automáticamente para mostrarte la cuota mensual real y el total de intereses que pagarás.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Cuánto dinero debe tener un Fondo de Emergencia?</summary>
+                    <p>Lo ideal es reunir entre <strong>3 y 6 meses de tus gastos fijos indispensables</strong>. Si eres trabajador independiente o tus ingresos varían mes a mes, apunta a 6 meses y guárdalo en una cuenta de ahorro de alto rendimiento con disponibilidad inmediata.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Cuál es el tope exento del 4×1000 en cuentas como Nequi o Daviplata?</summary>
+                    <p>Las cuentas marcadas como exentas del Gravamen a los Movimientos Financieros (GMF / 4×1000) permiten mover hasta <strong>350 UVT al mes</strong> sin pagar el impuesto. Si es un depósito de bajo monto sin exención, el tope libre del 4×1000 es de <strong>65 UVT mensuales</strong>.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Quiénes están obligados a declarar renta ante la DIAN en Colombia?</summary>
+                    <p>Debes declarar renta si en el año gravable anterior cumpliste al menos uno de los topes oficiales: ingresos brutos, consumos con tarjeta de crédito, compras o consignaciones bancarias iguales o superiores a <strong>1.400 UVT</strong>, o patrimonio bruto igual o superior a <strong>4.500 UVT</strong>. Declarar no siempre significa que debas pagar impuesto.</p>
+                </details>
+            </div>
+        </section>
+
         <!-- CTA Newsletter -->
         <div class="calc-cta">
             <h3>¿Te fue útil esta calculadora?</h3>
@@ -765,15 +892,19 @@
                 <p>Haciendo la economía fácil para todos.</p>
             </div>
             <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
                 <a href="privacidad.html">Política de Privacidad</a>
                 <a href="cookies.html">Política de Cookies</a>
-                <a href="contacto.html">Contacto</a>
+                <a href="terminos.html">Términos y Descargo</a>
             </div>
         </div>
         <div class="container text-center copy">
-            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
         </div>
     </footer>
+
+    <script src="js/cookie-banner.js" defer></script>
 
     <script>
     // ─── FORMATEO ─────────────────────────────────────────
@@ -830,13 +961,15 @@
     // ─── SIMULADOR CDT / INTERÉS COMPUESTO ────────────────
     let cdtYears = 5;
 
-    function setPeriod(y) {
+    function setPeriod(y, btn) {
         cdtYears = y;
-        document.getElementById('yearsSlider').value = y;
-        document.getElementById('yearsLabel').textContent = y + ' años';
-        updateSliderFill(document.getElementById('yearsSlider'));
-        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-        event.target.classList.add('active');
+        const yearsSlider = document.getElementById('yearsSlider');
+        yearsSlider.value = y;
+        document.getElementById('yearsLabel').textContent = y + ' año' + (y !== 1 ? 's' : '');
+        updateSliderFill(yearsSlider);
+        document.querySelectorAll('.period-btn').forEach(b => {
+            b.classList.toggle('active', btn ? b === btn : Number(b.dataset.years) === y);
+        });
         calcCDT();
     }
 
@@ -857,6 +990,9 @@
         const monthly = +extraSlider.value;
 
         cdtYears = years;
+        document.querySelectorAll('.period-btn').forEach(b => {
+            b.classList.toggle('active', Number(b.dataset.years) === years);
+        });
         document.getElementById('capitalLabel').textContent = cop(capital);
         document.getElementById('rateLabel').textContent    = pct(+rateSlider.value);
         document.getElementById('yearsLabel').textContent   = years + ' año' + (years!==1?'s':'');
@@ -866,17 +1002,25 @@
         const n = years * 12; // meses totales
         const rm = Math.pow(1 + rate, 1/12) - 1; // tasa mensual equivalente
         const futureCapital = capital * Math.pow(1 + rate, years);
-        const futureExtra   = monthly === 0 ? 0 : monthly * ((Math.pow(1 + rm, n) - 1) / rm);
-        const total         = futureCapital + futureExtra;
+        const futureExtra   = monthly === 0
+            ? 0
+            : (rm === 0 ? monthly * n : monthly * ((Math.pow(1 + rm, n) - 1) / rm));
+        const grossTotal    = futureCapital + futureExtra;
         const extraInvested = monthly * n;
-        const interest      = total - capital - extraInvested;
-        const roi           = ((total - capital) / capital * 100);
+        const totalInvested = capital + extraInvested;
+        const grossInterest = Math.max(0, grossTotal - totalInvested);
+        const withholding   = grossInterest * 0.04; // Retención en la fuente 4% sobre rendimientos en Colombia
+        const netInterest   = grossInterest - withholding;
+        const netTotal      = totalInvested + netInterest;
+        const roi           = totalInvested > 0 ? (netInterest / totalInvested) * 100 : 0;
 
-        document.getElementById('cdtTotal').textContent    = cop(total);
-        document.getElementById('cdtCapital').textContent  = cop(capital);
-        document.getElementById('cdtExtra').textContent    = cop(extraInvested);
-        document.getElementById('cdtInterest').textContent = cop(interest);
-        document.getElementById('cdtROI').textContent      = '+' + roi.toFixed(1) + '%';
+        document.getElementById('cdtTotal').textContent       = cop(netTotal);
+        document.getElementById('cdtGrossTotal').textContent  = cop(grossTotal);
+        document.getElementById('cdtWithholding').textContent = '-' + cop(withholding);
+        document.getElementById('cdtCapital').textContent     = cop(capital);
+        document.getElementById('cdtExtra').textContent       = cop(extraInvested);
+        document.getElementById('cdtInterest').textContent    = cop(netInterest);
+        document.getElementById('cdtROI').textContent         = '+' + roi.toFixed(1) + '%';
     }
 
     // ─── SIMULADOR DE CRÉDITO / CUOTAS ────────────────────

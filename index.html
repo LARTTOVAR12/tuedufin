@@ -11,18 +11,43 @@
     <meta name="theme-color" content="#0f172a">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="favicon.png">
-    <!-- Google Fonts -->
+    <!-- Google Fonts & Preconnect (Core Web Vitals) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <!-- FontAwesome para íconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles-v2.css">
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
       gtag('js', new Date());
-
       gtag('config', 'G-MF9P45DT9S');
     </script>
     <!-- Google AdSense -->
@@ -61,7 +86,7 @@
                 <a href="calculadoras.html"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
                 <a href="index.html#resumenes"><i class="fa-solid fa-book-open"></i> Resúmenes</a>
                 <a href="index.html#tips"><i class="fa-solid fa-lightbulb"></i> Tips Rápidos</a>
-                <a href="admin.html" class="admin-link"><i class="fa-solid fa-lock"></i> Panel Admin</a>
+                <a href="nosotros.html"><i class="fa-solid fa-users"></i> Nosotros</a>
             </nav>
             <!-- Botón hamburguesa -->
             <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
@@ -110,7 +135,56 @@
                     <a href="noticias.html?cat=noticias" class="read-more" style="font-size:0.9rem;">Ver todas <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="card-grid" id="news-container">
-                    <!-- Contenido generado por Firebase -->
+                    <!-- SSR_HOME_NOTICIAS_START -->
+                    <article class="glass-card news-card">
+                        <div class="card-img" style="background-image: url('https://res.cloudinary.com/plwqph71/image/upload/v1797203473/tuedufin/shanvddyfm0rmeaysf8s.jpg');"></div>
+                        <div class="card-body">
+                            <span class="badge">Bitcoin, Criptomonedas, Halving, Inversiones Digitales, Educación Financiera, Blockchain</span>
+                            <h3>Qué es el Halving y por qué todo el mundo habla de su impacto en el precio</h3>
+                            <p>Descubre qué es el Halving de Bitcoin en palabras sencillas. Aprende cómo la reducción de la oferta afecta el precio y cómo proteger tus inversiones.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/actualidad-bitcoin-que-es-halving-impacto-precio-criptomonedas.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="CVTbvIRzAHcxNR28hbVk" data-title="Qué es el Halving y por qué todo el mundo habla de su impacto en el precio" data-url="articulos/actualidad-bitcoin-que-es-halving-impacto-precio-criptomonedas.html" data-badge="Bitcoin, Criptomonedas, Halving, Inversiones Digitales, Educación Financiera, Blockchain" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card news-card">
+                        <div class="card-img" style="background-image: url('https://res.cloudinary.com/plwqph71/image/upload/v1797205617/tuedufin/zekbolyehxfxycchbuni.jpg');"></div>
+                        <div class="card-body">
+                            <span class="badge">DIAN, Impuestos Colombia, RUT, Trabajadores Independientes, Plataformas Digitales, Finanzas Personales</span>
+                            <h3>Lo que debes saber sobre tu RUT si generas ingresos por aplicaciones o internet</h3>
+                            <p>¿Generas ingresos como independiente, freelance o en apps de servicios? Conoce por qué mantener tu RUT actualizado en la DIAN te evitará multas este año.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/actualidad-dian-rut-ingresos-plataformas-digitales-colombia.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="xJKBeJFLgSYHGiygOpto" data-title="Lo que debes saber sobre tu RUT si generas ingresos por aplicaciones o internet" data-url="articulos/actualidad-dian-rut-ingresos-plataformas-digitales-colombia.html" data-badge="DIAN, Impuestos Colombia, RUT, Trabajadores Independientes, Plataformas Digitales, Finanzas Personales" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card news-card">
+                        <div class="card-img" style="background-image: url('https://res.cloudinary.com/plwqph71/image/upload/v1797206777/tuedufin/nzkgqljb0ik7xnkxvfmr.jpg');"></div>
+                        <div class="card-body">
+                            <span class="badge">Criptomonedas, Bitcoin, Binance, Inversiones, Ethereum, Educación Financiera</span>
+                            <h3>Guía para principiantes: Cómo comprar tu primera criptomoneda en Colombia sin caer en estafas</h3>
+                            <p>¿Quieres invertir en Bitcoin o Ethereum desde Colombia? Conoce cómo usar plataformas seguras como Binance y los pasos para proteger tu dinero digital</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/guia-comprar-criptomonedas-binance-colombia.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="aFtIsI1kyLOzzwMLaZoT" data-title="Guía para principiantes: Cómo comprar tu primera criptomoneda en Colombia sin caer en estafas" data-url="articulos/guia-comprar-criptomonedas-binance-colombia.html" data-badge="Criptomonedas, Bitcoin, Binance, Inversiones, Ethereum, Educación Financiera" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card news-card">
+                        <div class="card-img" style="background-image: url('https://res.cloudinary.com/plwqph71/image/upload/v1797207598/tuedufin/iba59kah05wyqfesgwbn.jpg');"></div>
+                        <div class="card-body">
+                            <span class="badge">Nequi, Daviplata, 4x1000, Impuestos, Billeteras Digitales, Actualidad</span>
+                            <h3>Conoce los nuevos topes de Nequi y Daviplata para no pagar el 4x1000</h3>
+                            <p>¿Sabes cuánto dinero puedes mover en tu billetera digital sin pagar impuestos? Conoce los topes actualizados de Nequi y Daviplata para evitar el 4x1000</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/nuevos-topes-nequi-daviplata-4x1000-colombia.html" class="read-more">Leer más <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="kkvQ2ShQ7qd6CLbd35fd" data-title="Conoce los nuevos topes de Nequi y Daviplata para no pagar el 4x1000" data-url="articulos/nuevos-topes-nequi-daviplata-4x1000-colombia.html" data-badge="Nequi, Daviplata, 4x1000, Impuestos, Billeteras Digitales, Actualidad" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <!-- SSR_HOME_NOTICIAS_END -->
                 </div>
             </section>
 
@@ -121,7 +195,52 @@
                     <a href="noticias.html?cat=resumenes" class="read-more" style="font-size:0.9rem;">Ver todos <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="card-grid" id="summaries-container">
-                    <!-- Contenido generado por Firebase -->
+                    <!-- SSR_HOME_RESUMENES_START -->
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Economía Conductual, Richard Thaler, Psicología Financiera, Ahorro, Sesgos Cognitivos</span>
+                            <h3>Economía Conductual: Por qué tomamos malas decisiones con el dinero (Richard Thaler)</h3>
+                            <p>Descubre la Economía Conductual del Premio Nobel Richard Thaler. Aprende cómo los sesgos psicológicos afectan tu bolsillo y cómo hackear tu mente para ahorrar</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/economia-conductual-richard-thaler-finanzas.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="SG3tcPDN9atSzsusLY3B" data-title="Economía Conductual: Por qué tomamos malas decisiones con el dinero (Richard Thaler)" data-url="articulos/economia-conductual-richard-thaler-finanzas.html" data-badge="Economía Conductual, Richard Thaler, Psicología Financiera, Ahorro, Sesgos Cognitivos" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Libros Financieros, Ahorro, El Hombre Más Rico de Babilonia, Resumen, Finanzas Personales</span>
+                            <h3>Resumen de libro: &quot;El Hombre Más Rico de Babilonia&quot;</h3>
+                            <p>Resumen completo del clásico financiero &#39;El Hombre Más Rico de Babilonia&#39; de George S. Clason. Descubre las leyes del oro y cómo aplicarlas hoy.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/resumen-libro-hombre-mas-rico-babilonia.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="3XtPYTCGWbl5CD3SoI25" data-title="Resumen de libro: &quot;El Hombre Más Rico de Babilonia&quot;" data-url="articulos/resumen-libro-hombre-mas-rico-babilonia.html" data-badge="Libros Financieros, Ahorro, El Hombre Más Rico de Babilonia, Resumen, Finanzas Personales" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Harry Markowitz, Teoría de Carteras, Diversificación, Riesgo Financiero, Inversión</span>
+                            <h3>Teoría Moderna de Carteras (Harry Markowitz): Resumen y aplicación</h3>
+                            <p>Propuesta en 1952 por el economista Harry Markowitz (Premio Nobel de Economía), la Teoría Moderna de Carteras (MPT) revolucionó la forma en que el mundo entiende la inversión. Su premisa fundamental es que el riesgo y el rendimiento de un activo no deben evaluarse aislados, sino por cómo afectan a todo el portafolio.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/resumen-teoria-moderna-carteras-markowitz.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="ioWoF8zFSYLzh3LqRsPL" data-title="Teoría Moderna de Carteras (Harry Markowitz): Resumen y aplicación" data-url="articulos/resumen-teoria-moderna-carteras-markowitz.html" data-badge="Harry Markowitz, Teoría de Carteras, Diversificación, Riesgo Financiero, Inversión" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Interés Compuesto, Matemáticas Financieras, Ahorro, Inversión, Educación Financiera</span>
+                            <h3>El poder del Interés Compuesto: La fórmula de la riqueza</h3>
+                            <p>En finanzas, el interés compuesto se define como la adición de los intereses generados al capital principal de una inversión o préstamo, de modo que estos intereses acumulados también generen rendimientos en el siguiente periodo. A diferencia del interés simple, el compuesto genera un crecimiento exponencial conocido como &quot;capitalización&quot;.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/resumen-academico-interes-compuesto.html" class="read-more">Estudiar tema <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="pCPVtF1jFh3rt0wBDCz9" data-title="El poder del Interés Compuesto: La fórmula de la riqueza" data-url="articulos/resumen-academico-interes-compuesto.html" data-badge="Interés Compuesto, Matemáticas Financieras, Ahorro, Inversión, Educación Financiera" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <!-- SSR_HOME_RESUMENES_END -->
                 </div>
             </section>
             <!-- Guías Prácticas -->
@@ -131,6 +250,52 @@
                     <a href="noticias.html?cat=guias" class="read-more" style="font-size:0.9rem;">Ver todas <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="card-grid" id="guides-container">
+                    <!-- SSR_HOME_GUIAS_START -->
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Finanzas Personales, Motos Colombia, SOAT, Presupuesto Vehicular, Educación Financiera, Ahorro</span>
+                            <h3>Cuánto cuesta realmente mantener una moto en Colombia y cómo presupuestarlo</h3>
+                            <p>Descubre los costos ocultos de tener moto en Colombia. Aprende a presupuestar mes a mes el SOAT, la revisión técnico-mecánica y el mantenimiento preventivo</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/presupuesto-mantenimiento-moto-soat-tecnomecanica-colombia.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="A8QKR0XTaooJifU9gyeT" data-title="Cuánto cuesta realmente mantener una moto en Colombia y cómo presupuestarlo" data-url="articulos/presupuesto-mantenimiento-moto-soat-tecnomecanica-colombia.html" data-badge="Finanzas Personales, Motos Colombia, SOAT, Presupuesto Vehicular, Educación Financiera, Ahorro" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Finanzas para Negocios, Emprendimiento, Presupuesto Inicial, Costos Ocultos, Pequeñas Empresas, Educación Financiera</span>
+                            <h3>Cómo estructurar tu presupuesto inicial sin quedarte en ceros</h3>
+                            <p>¿Vas a lanzar tu propia marca? Descubre cómo presupuestar costos ocultos, diseño, producción y separar tu dinero personal del negocio</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/presupuesto-inicial-emprendedores-productos-fisicos-colombia.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="3wLbUY8m8xKwUGhfTZZP" data-title="Cómo estructurar tu presupuesto inicial sin quedarte en ceros" data-url="articulos/presupuesto-inicial-emprendedores-productos-fisicos-colombia.html" data-badge="Finanzas para Negocios, Emprendimiento, Presupuesto Inicial, Costos Ocultos, Pequeñas Empresas, Educación Financiera" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">inanzas Personales, Uber, DiDi, Rappi, Ingresos Variables, Presupuesto</span>
+                            <h3>Cómo administrar tus ganancias en Uber, DiDi y Rappi sin ir a pérdida</h3>
+                            <p>Descubre cómo calcular tus ganancias reales, apartar el dinero de mantenimiento y organizar tus finanzas si trabajas en aplicaciones de movilidad o reparto</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/guia-finanzas-ganancias-uber-didi-rappi-colombia.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="zH33bDPs6EuIpNPwCKIB" data-title="Cómo administrar tus ganancias en Uber, DiDi y Rappi sin ir a pérdida" data-url="articulos/guia-finanzas-ganancias-uber-didi-rappi-colombia.html" data-badge="inanzas Personales, Uber, DiDi, Rappi, Ingresos Variables, Presupuesto" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Presupuesto, Regla 50/30/20, Ahorro, Finanzas Personales, Educación Financiera</span>
+                            <h3>Guía Práctica: La regla 50/30/20 para organizar tu sueldo (sin dejar de disfrutar)</h3>
+                            <p>Aprende a dividir tu salario con la regla 50/30/20. Una guía paso a paso para cubrir tus gastos, darte gustos y ahorrar dinero sin frustrarte a fin de mes</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/guia-practica-regla-50-30-20-presupuesto.html" class="read-more">Ver Guía <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="lZ4KvWPTgddMmjYAxecW" data-title="Guía Práctica: La regla 50/30/20 para organizar tu sueldo (sin dejar de disfrutar)" data-url="articulos/guia-practica-regla-50-30-20-presupuesto.html" data-badge="Presupuesto, Regla 50/30/20, Ahorro, Finanzas Personales, Educación Financiera" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <!-- SSR_HOME_GUIAS_END -->
                 </div>
             </section>
 
@@ -141,6 +306,30 @@
                     <a href="noticias.html?cat=comparativas" class="read-more" style="font-size:0.9rem;">Ver todas <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="card-grid" id="comparisons-container">
+                    <!-- SSR_HOME_COMPARATIVAS_START -->
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Vivienda, Hipoteca, Arriendo, Inversión, Finanzas Personales</span>
+                            <h3>Comprar vs. Arrendar vivienda en Colombia: ¿Qué conviene más este año?</h3>
+                            <p>El eterno dilema financiero. Comparamos los costos reales de comprar casa propia frente a vivir en arriendo e invertir la diferencia en Colombia.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/comprar-vs-arrendar-vivienda-colombia-2026.html" class="read-more">Ver Comparativa <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="GSap6nDlPWkFyNA8VV8z" data-title="Comprar vs. Arrendar vivienda en Colombia: ¿Qué conviene más este año?" data-url="articulos/comprar-vs-arrendar-vivienda-colombia-2026.html" data-badge="Vivienda, Hipoteca, Arriendo, Inversión, Finanzas Personales" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Nubank, Bancos Tradicionales, Ahorro, Neobancos, Educación Financiera</span>
+                            <h3>Nubank vs. Bancos Tradicionales en 2026: ¿Cuál te da más por tu dinero?</h3>
+                            <p>Comparamos a Nubank frente a la banca tradicional en Colombia en 2026. Analizamos rentabilidad, cuotas de manejo y beneficios. ¿Cuál te conviene más?</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/nubank-vs-bancos-tradicionales-colombia-2026.html" class="read-more">Ver Comparativa <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="LV3Dk0RPh7BPHjBzsSOM" data-title="Nubank vs. Bancos Tradicionales en 2026: ¿Cuál te da más por tu dinero?" data-url="articulos/nubank-vs-bancos-tradicionales-colombia-2026.html" data-badge="Nubank, Bancos Tradicionales, Ahorro, Neobancos, Educación Financiera" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <!-- SSR_HOME_COMPARATIVAS_END -->
                 </div>
             </section>
 
@@ -151,6 +340,52 @@
                     <a href="noticias.html?cat=glosario" class="read-more" style="font-size:0.9rem;">Ver todo <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
                 <div class="card-grid" id="glossary-container">
+                    <!-- SSR_HOME_GLOSARIO_START -->
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">TRM, Dólar, Tasa de Cambio, Glosario Financiero, Divisas</span>
+                            <h3>TRM (Tasa Representativa del Mercado): ¿Cómo funciona?</h3>
+                            <p>Descubre qué es la TRM, cómo se calcula el precio del dólar oficial en Colombia y por qué afecta tus compras por internet.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/trm-tasa-representativa-mercado-dolar.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="8vrMnusTARiV2ZZOEXcz" data-title="TRM (Tasa Representativa del Mercado): ¿Cómo funciona?" data-url="articulos/trm-tasa-representativa-mercado-dolar.html" data-badge="TRM, Dólar, Tasa de Cambio, Glosario Financiero, Divisas" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Tasa de Usura, Superintendencia Financiera, Tarjetas de Crédito, Intereses</span>
+                            <h3>Tasa de Usura en Colombia: El límite legal</h3>
+                            <p>Es el límite máximo de intereses que cualquier banco, prestamista o entidad te puede cobrar legalmente por un crédito. Cobrar por encima de este tope es considerado un delito de usura.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/tasa-de-usura-colombia-definicion.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="1PVIeYkcpVMjTdLWsP7w" data-title="Tasa de Usura en Colombia: El límite legal" data-url="articulos/tasa-de-usura-colombia-definicion.html" data-badge="Tasa de Usura, Superintendencia Financiera, Tarjetas de Crédito, Intereses" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">Tasa EA, Efectiva Anual, Intereses, Glosario Financiero, Bancos</span>
+                            <h3>Tasa Efectiva Anual (E.A.): ¿Qué es y cómo se lee?</h3>
+                            <p>Es el indicador real que muestra cuánto te costará un crédito o cuánto te rendirá una inversión al final de un año completo, incluyendo el efecto de los intereses sobre intereses (interés compuesto).</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/tasa-efectiva-anual-ea-definicion.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="sNAwyfIulXrXdkfjHEav" data-title="Tasa Efectiva Anual (E.A.): ¿Qué es y cómo se lee?" data-url="articulos/tasa-efectiva-anual-ea-definicion.html" data-badge="Tasa EA, Efectiva Anual, Intereses, Glosario Financiero, Bancos" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="glass-card summary-card">
+                        <div class="card-body">
+                            <span class="badge badge-purple">UVT, DIAN, Impuestos, Glosario Financiero, Colombia</span>
+                            <h3>¿Qué es la UVT (Unidad de Valor Tributario) en Colombia?</h3>
+                            <p>Medida estándar creada por la DIAN para fijar el cobro de impuestos, multas y topes legales. Se actualiza cada año para evitar hacer reformas tributarias constantes por culpa de la inflación.</p>
+                            <div class="card-footer-actions">
+                                <a href="articulos/que-es-uvt-colombia.html" class="read-more">Ver Término <i class="fa-solid fa-arrow-right"></i></a>
+                                <button type="button" class="btn-bookmark-toggle" data-id="NDjv97tHrufhjIHFTXeH" data-title="¿Qué es la UVT (Unidad de Valor Tributario) en Colombia?" data-url="articulos/que-es-uvt-colombia.html" data-badge="UVT, DIAN, Impuestos, Glosario Financiero, Colombia" aria-label="Guardar para leer después"><i class="fa-regular fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                    </article>
+                    <!-- SSR_HOME_GLOSARIO_END -->
                 </div>
             </section>
         </div>
@@ -164,7 +399,36 @@
                         <span class="tips-live-badge">En Vivo</span>
                     </h2>
                     <div class="tips-container" id="tips-container">
-                        <!-- Contenido generado por Firebase -->
+                        <!-- SSR_HOME_TIPS_START -->
+                        <div class="tip-card" style="animation-delay: 0.00s">
+                            <div class="tip-icon-badge">💳</div>
+                            <div class="tip-content">
+                                <h4 class="tip-title">Compras diarias siempre a 1 cuota</h4>
+                                <p class="tip-text">Si usas tu tarjeta de crédito para el mercado o la gasolina, difiere siempre a una (1) cuota. Construyes historial en Datacrédito sin pagar intereses</p>
+                            </div>
+                        </div>
+                        <div class="tip-card" style="animation-delay: 0.08s">
+                            <div class="tip-icon-badge">💡</div>
+                            <div class="tip-content">
+                                <h4 class="tip-title">Regla de las 24 horas para compras online</h4>
+                                <p class="tip-text">Frena las compras impulsivas. Si ves algo en internet, agrégalo al carrito, cierra la app y espera 24 horas antes de pagar. La emoción bajará y salvarás tu dinero.</p>
+                            </div>
+                        </div>
+                        <div class="tip-card" style="animation-delay: 0.16s">
+                            <div class="tip-icon-badge">🛑</div>
+                            <div class="tip-content">
+                                <h4 class="tip-title">Seguridad antifraudes en Nequi y DaviPlata</h4>
+                                <p class="tip-text">Ignora SMS de &#39;cuenta bloqueada&#39; con links. Nunca entregues productos solo viendo un pantallazo de pago, verifica tu saldo en la app. Evita el wifi público.</p>
+                            </div>
+                        </div>
+                        <div class="tip-card" style="animation-delay: 0.24s">
+                            <div class="tip-icon-badge">💰</div>
+                            <div class="tip-content">
+                                <h4 class="tip-title">Regla 50/30/20 para dividir el salario</h4>
+                                <p class="tip-text">Divide tu sueldo apenas paguen: 50% necesidades, 30% gustos y 20% para ahorro o deudas. No ahorres lo que sobra, gasta lo que sobra después de ahorrar.</p>
+                            </div>
+                        </div>
+                    <!-- SSR_HOME_TIPS_END -->
                     </div>
                 </section>
             </div>
@@ -203,15 +467,19 @@
                 <p>Haciendo la economía fácil para todos.</p>
             </div>
             <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
                 <a href="privacidad.html">Política de Privacidad</a>
                 <a href="cookies.html">Política de Cookies</a>
-                <a href="contacto.html">Contacto</a>
+                <a href="terminos.html">Términos y Descargo</a>
             </div>
         </div>
         <div class="container text-center copy">
-            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
         </div>
     </footer>
+
+    <script src="js/cookie-banner.js" defer></script>
 
     <!-- Firebase SDKs y Scripts -->
     <script type="module" src="js/firebase-config.js"></script>

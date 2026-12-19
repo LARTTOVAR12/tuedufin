@@ -10,17 +10,36 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles-v2.css">
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
       gtag('js', new Date());
-
       gtag('config', 'G-MF9P45DT9S');
     </script>
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122576795517965" crossorigin="anonymous"></script>
 </head>
 <body>
     <div class="blob shape1"></div>
@@ -62,7 +81,12 @@
                 <p>Los usuarios pueden inhabilitar la publicidad personalizada. Para ello, deberán acceder a la configuración de anuncios de Google: <a href="https://myadcenter.google.com/" target="_blank" style="color: var(--accent-color);">Preferencias de anuncios de Google</a>.</p>
 
                 <h2 style="color: var(--text-main); margin-top: 2rem; margin-bottom: 1rem;">¿Cómo puedes administrar las cookies?</h2>
-                <p>Puedes permitir, bloquear o eliminar las cookies instaladas en tu equipo mediante la configuración de las opciones de tu navegador. Ten en cuenta que si desactivas las cookies, es posible que algunas de las funciones de nuestro sitio dejen de estar disponibles o no funcionen correctamente.</p>
+                <p>Puedes cambiar tu consentimiento en cualquier momento directamente desde este sitio o configurar tu navegador:</p>
+                <p style="margin-bottom: 1.25rem;">
+                    <button type="button" class="btn btn-primary" onclick="window.openCookiePreferences && window.openCookiePreferences()">
+                        <i class="fa-solid fa-sliders"></i> Cambiar preferencias de cookies
+                    </button>
+                </p>
                 <p>Puedes encontrar más información sobre cómo gestionar las cookies en los navegadores más populares a continuación:</p>
                 <ul style="padding-left: 20px;">
                     <li><a href="https://support.google.com/chrome/answer/95647?hl=es" target="_blank" style="color: var(--accent-color);">Google Chrome</a></li>
@@ -76,9 +100,25 @@
     </main>
 
     <footer class="glass-footer" style="margin-top: 4rem;">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <h3>TuEduFin</h3>
+                <p>Haciendo la economía fácil para todos.</p>
+            </div>
+            <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
+                <a href="privacidad.html">Política de Privacidad</a>
+                <a href="cookies.html">Política de Cookies</a>
+                <a href="terminos.html">Términos y Descargo</a>
+            </div>
+        </div>
         <div class="container text-center copy">
-            <p>&copy; 2026 TuEduFin. Todos los derechos reservados.</p>
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
         </div>
     </footer>
+
+    <script src="js/cookie-banner.js" defer></script>
+    <script type="module" src="js/ui-enhancements.js"></script>
 </body>
 </html>

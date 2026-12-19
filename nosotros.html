@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Conoce quién está detrás de TuEduFin, nuestra misión educativa en finanzas personales para Colombia y nuestros estándares editoriales.">
+    <meta name="robots" content="index, follow">
+    <title>Sobre Nosotros | TuEduFin</title>
+    <link rel="canonical" href="https://tuedufin.com/nosotros.html" />
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles-v2.css">
+    <style>
+        .about-box {
+            padding: 3rem;
+            margin-top: 3rem;
+            margin-bottom: 3rem;
+        }
+        .about-box h1 {
+            font-size: 2.6rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+        .about-box h1 span {
+            background: linear-gradient(to right, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .about-box h2 {
+            color: var(--primary-color);
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            font-size: 1.55rem;
+        }
+        .about-box p, .about-box li {
+            color: var(--text-muted);
+            line-height: 1.75;
+            margin-bottom: 1rem;
+        }
+        .about-box ul {
+            padding-left: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .pillars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin: 2rem 0;
+        }
+        .pillar-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 1.5rem;
+        }
+        .pillar-card i {
+            font-size: 1.75rem;
+            color: var(--accent-color);
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+        .pillar-card h3 {
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        .founder-card {
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-start;
+            background: rgba(59, 130, 246, 0.07);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: 16px;
+            padding: 1.75rem;
+            margin: 1.5rem 0;
+        }
+        .founder-avatar {
+            width: 72px;
+            height: 72px;
+            min-width: 72px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #fff;
+        }
+        @media (max-width: 640px) {
+            .about-box { padding: 1.75rem; }
+            .about-box h1 { font-size: 2rem; }
+            .founder-card { flex-direction: column; }
+        }
+    </style>
+    <!-- Google tag (gtag.js) + Consent Mode v2 -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var granted = false;
+        try {
+          var saved = JSON.parse(localStorage.getItem('tuedufin_cookie_consent_v1') || 'null');
+          granted = !!(saved && saved.choice === 'all');
+        } catch (_) {}
+        var state = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state,
+          analytics_storage: state,
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        if (!granted) {
+          (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;
+        }
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MF9P45DT9S"></script>
+    <script>
+      gtag('js', new Date());
+      gtag('config', 'G-MF9P45DT9S');
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      "name": "Sobre Nosotros - TuEduFin",
+      "url": "https://tuedufin.com/nosotros.html",
+      "mainEntity": {
+        "@type": "Organization",
+        "name": "TuEduFin",
+        "url": "https://tuedufin.com/",
+        "logo": "https://tuedufin.com/favicon.png",
+        "founder": {
+          "@type": "Person",
+          "name": "Leider Tovar"
+        },
+        "email": "contacto@tuedufin.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Bogotá",
+          "addressCountry": "CO"
+        }
+      }
+    }
+    </script>
+</head>
+<body>
+    <div class="blob shape1"></div>
+    <div class="blob shape2" style="background: var(--primary-color);"></div>
+
+    <header class="glass-header">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">
+                <i class="fa-solid fa-chart-line"></i> TuEduFin
+            </a>
+            <nav class="nav-links" id="navMenu">
+                <div class="nav-drawer-header">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>TuEduFin</span>
+                </div>
+                <a href="index.html"><i class="fa-solid fa-house"></i> Inicio</a>
+                <a href="noticias.html"><i class="fa-solid fa-newspaper"></i> Noticias</a>
+                <a href="calculadoras.html"><i class="fa-solid fa-calculator"></i> Calculadoras</a>
+                <a href="nosotros.html" class="active"><i class="fa-solid fa-users"></i> Nosotros</a>
+                <a href="contacto.html"><i class="fa-solid fa-envelope"></i> Contacto</a>
+            </nav>
+            <button class="nav-hamburger" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+    <div class="nav-overlay" id="navOverlay"></div>
+
+    <main class="container">
+        <div class="glass-card about-box">
+            <h1>Sobre <span>TuEduFin</span></h1>
+            <p><strong>TuEduFin</strong> es una plataforma independiente de educación financiera creada en Colombia con el propósito de hacer comprensibles la economía, el ahorro, los impuestos, el crédito y la inversión para cualquier persona, sin tecnicismos innecesarios.</p>
+
+            <h2>Nuestra Misión</h2>
+            <p>Creemos que la educación financiera no debería ser un privilegio reservado a especialistas. En Colombia, millones de personas toman decisiones clave cada mes —como abrir un CDT, declarar renta ante la DIAN, elegir una cuenta digital, evitar el 4×1000 o manejar su tarjeta de crédito— sin contar con información clara y práctica.</p>
+            <p>Por eso construimos guías paso a paso, análisis de actualidad económica, resúmenes académicos, comparativas imparciales y calculadoras interactivas gratuitas adaptadas a la realidad colombiana.</p>
+
+            <div class="pillars-grid">
+                <div class="pillar-card">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <h3>Rigor y Fuentes Oficiales</h3>
+                    <p>Contrastamos cifras, tasas y normativas con entidades públicas como el Banco de la República, la DIAN, el DANE y la Superintendencia Financiera de Colombia.</p>
+                </div>
+                <div class="pillar-card">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    <h3>Independencia Editorial</h3>
+                    <p>Nuestras comparativas y guías buscan informar con objetividad. La publicidad o patrocinios nunca condicionan el criterio educativo de los contenidos.</p>
+                </div>
+                <div class="pillar-card">
+                    <i class="fa-solid fa-calculator"></i>
+                    <h3>Herramientas Prácticas</h3>
+                    <p>Ofrecemos simuladores gratuitos de presupuesto 50/30/20, CDT, créditos, fondo de emergencia, 4×1000 y calendario tributario.</p>
+                </div>
+            </div>
+
+            <h2>¿Quién está detrás de TuEduFin?</h2>
+            <div class="founder-card">
+                <div class="founder-avatar" aria-hidden="true">LT</div>
+                <div>
+                    <h3 style="color: var(--text-main); margin-bottom: 0.35rem;">Leider Tovar — Fundador y Editor</h3>
+                    <p style="margin-bottom: 0.5rem;">Desarrollador de software y divulgador de educación financiera personal con base en Bogotá, Colombia. Creó TuEduFin para unir tecnología y aprendizaje práctico, acercando herramientas claras de planeación financiera a estudiantes, trabajadores independientes y familias colombianas.</p>
+                    <p style="margin-bottom: 0; font-size: 0.9rem;">Contacto directo: <a href="mailto:contacto@tuedufin.com" style="color: var(--primary-color);">contacto@tuedufin.com</a></p>
+                </div>
+            </div>
+
+            <h2>Estándares Editoriales y Actualización</h2>
+            <ul>
+                <li><strong>Claridad primero:</strong> Explicamos cada concepto con ejemplos reales en pesos colombianos (COP) y casos cotidianos.</li>
+                <li><strong>Revisión periódica:</strong> Actualizamos valores de referencia como la UVT, tasas de usura, topes tributarios y cambios normativos cuando entran en vigencia.</li>
+                <li><strong>Transparencia:</strong> Todo nuestro contenido tiene fines estrictamente educativos e informativos y no sustituye la asesoría personalizada de un contador o asesor financiero certificado. Consulta nuestros <a href="terminos.html" style="color: var(--primary-color);">Términos y Descargo de Responsabilidad Financiera</a>.</li>
+            </ul>
+
+            <h2>¿Tienes sugerencias o correcciones?</h2>
+            <p>Si encuentras un dato desactualizado o quieres proponer un tema para una nueva guía o calculadora, escríbenos a través de nuestra <a href="contacto.html" style="color: var(--primary-color);">página de contacto</a> o al correo <strong>contacto@tuedufin.com</strong>.</p>
+        </div>
+    </main>
+
+    <footer class="glass-footer">
+        <div class="container footer-content">
+            <div class="footer-info">
+                <h3>TuEduFin</h3>
+                <p>Haciendo la economía fácil para todos.</p>
+            </div>
+            <div class="footer-links">
+                <a href="nosotros.html">Sobre Nosotros</a>
+                <a href="contacto.html">Contacto</a>
+                <a href="privacidad.html">Política de Privacidad</a>
+                <a href="cookies.html">Política de Cookies</a>
+                <a href="terminos.html">Términos y Descargo</a>
+            </div>
+        </div>
+        <div class="container text-center copy">
+            <p>&copy; 2026 TuEduFin. Todos los derechos reservados. Contenido con fines educativos e informativos.</p>
+        </div>
+    </footer>
+
+    <script src="js/cookie-banner.js" defer></script>
+    <script type="module" src="js/ui-enhancements.js"></script>
+    <script>
+        (function () {
+            var toggle  = document.getElementById('navToggle');
+            var menu    = document.getElementById('navMenu');
+            var overlay = document.getElementById('navOverlay');
+            if (!toggle) return;
+            function closeMenu() { toggle.classList.remove('open'); menu.classList.remove('open'); overlay.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); }
+            function openMenu()  { toggle.classList.add('open');    menu.classList.add('open');    overlay.classList.add('open');    toggle.setAttribute('aria-expanded','true'); }
+            toggle.addEventListener('click', function(e){ e.stopPropagation(); menu.classList.contains('open') ? closeMenu() : openMenu(); });
+            overlay.addEventListener('click', closeMenu);
+            overlay.addEventListener('touchend', function(e){ e.preventDefault(); closeMenu(); });
+        })();
+    </script>
+</body>
+</html>

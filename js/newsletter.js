@@ -59,6 +59,21 @@ function setupForm(form) {
             return;
         }
 
+        // Evitar envíos duplicados del mismo correo desde el mismo navegador
+        const SUBS_CACHE_KEY = 'tuedufin_subscribed_emails';
+        let subscribedEmails = [];
+        try {
+            const raw = localStorage.getItem(SUBS_CACHE_KEY);
+            subscribedEmails = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(subscribedEmails)) subscribedEmails = [];
+        } catch {
+            subscribedEmails = [];
+        }
+        if (subscribedEmails.includes(email)) {
+            showStatus(statusEl, '✅ Este correo ya está suscrito a nuestro boletín.', 'success');
+            return;
+        }
+
         // Estado cargando
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
@@ -72,6 +87,11 @@ function setupForm(form) {
                 source: window.location.pathname.slice(0, 200),
                 active: true
             });
+
+            try {
+                subscribedEmails.push(email);
+                localStorage.setItem(SUBS_CACHE_KEY, JSON.stringify(subscribedEmails.slice(-20)));
+            } catch (_) {}
 
             // Enviar correo de bienvenida vía EmailJS si está habilitado
             sendWelcomeViaEmailJS(email, subRef.id);
@@ -98,7 +118,7 @@ function setupForm(form) {
 }
 
 function isValidEmail(email) {
-    return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    return email.length >= 5 && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
 function showStatus(el, msg, type) {
