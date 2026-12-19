@@ -477,6 +477,27 @@ dialog.admin-confirm-dialog::backdrop {
     border: 1px solid rgba(59, 130, 246, 0.32);
 }
 
+.confirm-dialog-icon.is-success {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.confirm-dialog-icon.is-warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.confirm-dialog-input-wrap {
+    margin-top: 1rem;
+}
+
+.confirm-dialog-input-wrap .glass-input {
+    padding: 0.72rem 0.95rem;
+    font-size: 0.95rem;
+}
+
 .confirm-dialog-title {
     margin: 0;
     font-size: 1.12rem;
@@ -548,6 +569,19 @@ dialog.admin-confirm-dialog::backdrop {
 
 .confirm-btn-primary:hover {
     background: var(--primary-hover);
+}
+
+.confirm-btn-success {
+    background: #10b981;
+    color: #ffffff;
+    border: 1px solid #10b981;
+    padding: 0.6rem 1.15rem;
+    font-size: 0.88rem;
+}
+
+.confirm-btn-success:hover {
+    background: #059669;
+    border-color: #059669;
 }
 
 html.theme-light dialog.admin-confirm-dialog:modal {

@@ -204,8 +204,53 @@ function mountHeaderToolsAndDrawer() {
         const closeModal = () => modal.classList.add('hidden');
         document.getElementById('closeBookmarksModal')?.addEventListener('click', closeModal);
         modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-        document.getElementById('clearAllBookmarksBtn')?.addEventListener('click', () => {
-            if (getBookmarks().length && confirm('¿Vaciar todos tus artículos guardados?')) {
+        const openClearBookmarksConfirm = () => new Promise((resolve) => {
+            let dialog = document.getElementById('uiConfirmDialog');
+            if (!dialog) {
+                dialog = document.createElement('dialog');
+                dialog.id = 'uiConfirmDialog';
+                dialog.className = 'ui-confirm-dialog';
+                dialog.setAttribute('closedby', 'any');
+                dialog.setAttribute('aria-labelledby', 'uiConfirmTitle');
+                dialog.setAttribute('aria-describedby', 'uiConfirmDesc');
+                dialog.innerHTML = `
+                    <h1 id="uiConfirmTitle" class="ui-confirm-title">¿Vaciar artículos guardados?</h1>
+                    <p id="uiConfirmDesc" class="ui-confirm-desc">Se eliminarán todos los artículos de tu lista de lectura guardada en este navegador.</p>
+                    <form method="dialog" class="ui-confirm-actions">
+                        <button type="submit" value="cancel" class="btn ui-confirm-cancel" autofocus>Cancelar</button>
+                        <button type="submit" value="confirm" class="btn ui-confirm-danger">
+                            <i class="fa-solid fa-trash-can"></i> Vaciar lista
+                        </button>
+                    </form>
+                `;
+                document.body.appendChild(dialog);
+                if (!('closedBy' in HTMLDialogElement.prototype)) {
+                    const isOutside = (ev) => {
+                        const r = dialog.getBoundingClientRect();
+                        return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+                    };
+                    let pressedOutside = false;
+                    dialog.addEventListener('pointerdown', (ev) => { pressedOutside = isOutside(ev); });
+                    dialog.addEventListener('pointerup', (ev) => { if (pressedOutside && isOutside(ev)) dialog.close('cancel'); });
+                }
+            }
+            if (typeof dialog.showModal !== 'function') {
+                resolve(window.confirm('¿Vaciar todos tus artículos guardados?'));
+                return;
+            }
+            dialog.returnValue = '';
+            dialog.showModal();
+            dialog.addEventListener('close', () => {
+                const ok = dialog.returnValue === 'confirm';
+                dialog.returnValue = '';
+                resolve(ok);
+            }, { once: true });
+        });
+
+        document.getElementById('clearAllBookmarksBtn')?.addEventListener('click', async () => {
+            if (!getBookmarks().length) return;
+            const confirmed = await openClearBookmarksConfirm();
+            if (confirmed) {
                 saveBookmarks([]);
                 renderBookmarksDrawer();
             }

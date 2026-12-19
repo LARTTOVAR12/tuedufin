@@ -1855,3 +1855,72 @@ html.theme-light .ql-toolbar.ql-snow {
 .article-content {
     font-size: var(--article-font-size, 1.15rem);
 }
+
+/* Diálogo modal de confirmación global (ej. vaciar guardados) */
+dialog.ui-confirm-dialog:modal {
+    overscroll-behavior: contain;
+    margin: auto;
+    width: min(92vw, 400px);
+    padding: 1.5rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(15, 23, 42, 0.96);
+    color: var(--text-main);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+dialog.ui-confirm-dialog::backdrop {
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.ui-confirm-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.ui-confirm-desc {
+    margin: 0.45rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.ui-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid var(--glass-border);
+}
+
+.ui-confirm-cancel {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-main);
+    border: 1px solid var(--glass-border);
+    padding: 0.55rem 1rem;
+    font-size: 0.86rem;
+}
+
+.ui-confirm-danger {
+    background: #ef4444;
+    color: #ffffff;
+    border: 1px solid #ef4444;
+    padding: 0.55rem 1.05rem;
+    font-size: 0.86rem;
+}
+
+html.theme-light dialog.ui-confirm-dialog:modal {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+html.theme-light .ui-confirm-cancel {
+    background: #f1f5f9;
+    color: #0f172a;
+}

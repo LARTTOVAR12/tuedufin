@@ -4,30 +4,44 @@ import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from
 import { collection, addDoc, getDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, getDocs, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 const auth = getAuth();
 
-// Diálogo modal nativo (<dialog>) reutilizable para confirmaciones
-(function initConfirmDialogLightDismissFallback() {
-    if ('closedBy' in HTMLDialogElement.prototype) return;
+// Diálogo modal nativo (<dialog>) reutilizable para confirmaciones, avisos y entrada de datos
+(function initConfirmDialogHandlers() {
     const dialog = document.getElementById('confirmActionDialog');
     if (!dialog) return;
+
+    document.getElementById('confirmCancelBtn')?.addEventListener('click', () => {
+        dialog.close('cancel');
+    });
+
+    if ('closedBy' in HTMLDialogElement.prototype) return;
     const isOutside = (e) => {
         const r = dialog.getBoundingClientRect();
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
     let pressedOutside = false;
     dialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
-    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e)) dialog.close(); });
+    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e)) dialog.close('cancel'); });
 })();
 
-function openConfirmDialog({
+function openModalDialog({
+    mode = 'confirm', // 'confirm' | 'alert' | 'prompt'
     title = 'Confirmar acción',
-    message = '¿Deseas continuar?',
+    message = '',
     detail = '',
-    confirmText = 'Eliminar',
-    confirmIcon = 'fa-trash-can',
-    variant = 'danger'
+    confirmText = 'Aceptar',
+    cancelText = 'Cancelar',
+    confirmIcon = 'fa-check',
+    variant = 'primary', // 'danger' | 'primary' | 'success' | 'warning'
+    defaultValue = '',
+    placeholder = ''
 } = {}) {
     const dialog = document.getElementById('confirmActionDialog');
     if (!dialog || typeof dialog.showModal !== 'function') {
+        if (mode === 'prompt') return Promise.resolve(window.prompt(`${title}\n\n${message}`, defaultValue));
+        if (mode === 'alert') {
+            window.alert(detail ? `${title}\n\n${message}\n${detail}` : `${title}\n\n${message}`);
+            return Promise.resolve(true);
+        }
         return Promise.resolve(window.confirm(detail ? `${title}\n\n${message}\n${detail}` : `${title}\n\n${message}`));
     }
 
@@ -35,6 +49,9 @@ function openConfirmDialog({
     const descEl = document.getElementById('confirmActionDesc');
     const detailEl = document.getElementById('confirmActionDetail');
     const iconEl = document.getElementById('confirmActionIcon');
+    const inputWrap = document.getElementById('confirmActionInputWrap');
+    const inputEl = document.getElementById('confirmActionInput');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
     const confirmBtn = document.getElementById('confirmActionBtn');
 
     if (titleEl) titleEl.textContent = title;
@@ -49,25 +66,116 @@ function openConfirmDialog({
         }
     }
 
-    const isPrimary = variant === 'primary';
+    const iconMap = {
+        danger: { cls: 'is-danger', icon: 'fa-triangle-exclamation', btn: 'confirm-btn-danger' },
+        warning: { cls: 'is-warning', icon: 'fa-circle-exclamation', btn: 'confirm-btn-primary' },
+        success: { cls: 'is-success', icon: 'fa-circle-check', btn: 'confirm-btn-success' },
+        primary: { cls: 'is-primary', icon: 'fa-circle-info', btn: 'confirm-btn-primary' }
+    };
+    const style = iconMap[variant] || iconMap.primary;
+
     if (iconEl) {
-        iconEl.className = `confirm-dialog-icon ${isPrimary ? 'is-primary' : 'is-danger'}`;
-        iconEl.innerHTML = `<i class="fa-solid ${isPrimary ? 'fa-paper-plane' : 'fa-triangle-exclamation'}"></i>`;
+        iconEl.className = `confirm-dialog-icon ${style.cls}`;
+        iconEl.innerHTML = `<i class="fa-solid ${style.icon}"></i>`;
+    }
+    if (cancelBtn) {
+        cancelBtn.textContent = cancelText;
+        cancelBtn.classList.toggle('hidden', mode === 'alert');
     }
     if (confirmBtn) {
-        confirmBtn.className = `btn ${isPrimary ? 'confirm-btn-primary' : 'confirm-btn-danger'}`;
-        confirmBtn.innerHTML = `<i class="fa-solid ${confirmIcon}"></i> ${escapeHtml(confirmText)}`;
+        confirmBtn.className = `btn ${style.btn}`;
+        confirmBtn.innerHTML = confirmIcon
+            ? `<i class="fa-solid ${confirmIcon}"></i> ${escapeHtml(confirmText)}`
+            : escapeHtml(confirmText);
+    }
+    if (inputWrap && inputEl) {
+        const isPrompt = mode === 'prompt';
+        inputWrap.classList.toggle('hidden', !isPrompt);
+        inputEl.value = isPrompt ? defaultValue : '';
+        inputEl.placeholder = isPrompt ? placeholder : '';
     }
 
     dialog.returnValue = '';
     dialog.showModal();
 
+    if (mode === 'prompt' && inputEl) {
+        inputEl.focus();
+        inputEl.select();
+    } else if (mode === 'alert' && confirmBtn) {
+        confirmBtn.focus();
+    } else if (cancelBtn) {
+        cancelBtn.focus();
+    }
+
     return new Promise((resolve) => {
         dialog.addEventListener('close', () => {
             const confirmed = dialog.returnValue === 'confirm';
             dialog.returnValue = '';
-            resolve(confirmed);
+            if (mode === 'prompt') {
+                resolve(confirmed ? (inputEl?.value ?? '') : null);
+            } else {
+                resolve(confirmed);
+            }
         }, { once: true });
+    });
+}
+
+function openConfirmDialog({
+    title = 'Confirmar acción',
+    message = '¿Deseas continuar?',
+    detail = '',
+    confirmText = 'Eliminar',
+    confirmIcon = 'fa-trash-can',
+    variant = 'danger'
+} = {}) {
+    return openModalDialog({
+        mode: 'confirm',
+        title,
+        message,
+        detail,
+        confirmText,
+        confirmIcon,
+        variant
+    });
+}
+
+function openAlertDialog({
+    title = 'Aviso',
+    message = '',
+    detail = '',
+    variant = 'info',
+    buttonText = 'Entendido'
+} = {}) {
+    const mappedVariant = variant === 'error' ? 'danger' : variant === 'info' ? 'primary' : variant;
+    const icon = mappedVariant === 'success' ? 'fa-check' : '';
+    return openModalDialog({
+        mode: 'alert',
+        title,
+        message,
+        detail,
+        confirmText: buttonText,
+        confirmIcon: icon,
+        variant: mappedVariant
+    });
+}
+
+function openPromptDialog({
+    title = 'Ingresar valor',
+    message = '',
+    defaultValue = '',
+    placeholder = '',
+    confirmText = 'Aceptar',
+    confirmIcon = 'fa-check'
+} = {}) {
+    return openModalDialog({
+        mode: 'prompt',
+        title,
+        message,
+        defaultValue,
+        placeholder,
+        confirmText,
+        confirmIcon,
+        variant: 'primary'
     });
 }
 
@@ -572,7 +680,12 @@ function attachCloudinaryImageHandler(quillInstance) {
             } catch (err) {
                 quillInstance.deleteText(insertAt, ' [Subiendo imagen a Cloudinary...] '.length);
                 console.error('Error subiendo imagen en Quill:', err);
-                alert(`No se pudo subir la imagen a Cloudinary: ${err.message}`);
+                await openAlertDialog({
+                    title: 'Error al subir imagen',
+                    message: 'No se pudo subir la imagen a Cloudinary.',
+                    detail: err.message || '',
+                    variant: 'error'
+                });
             }
         };
     });
@@ -749,7 +862,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll('.table-tools-bar').forEach((bar) => {
         const target = bar.dataset.quillTarget;
         bar.querySelectorAll('[data-table-action]').forEach((btn) => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const q = target === 'noticia' ? noticiaQuill : editQuill;
                 if (!q) return;
                 const tableMod = q.getModule('table');
@@ -757,8 +870,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 const action = btn.dataset.tableAction;
                 q.focus();
                 if (action === 'insert') {
-                    const input = prompt('¿Cuántas filas y columnas? (Ej: 3x3)', '3x3');
+                    const input = await openPromptDialog({
+                        title: 'Insertar tabla',
+                        message: 'Indica cuántas filas y columnas deseas (ejemplo: 3x3).',
+                        defaultValue: '3x3',
+                        placeholder: '3x3',
+                        confirmText: 'Insertar tabla',
+                        confirmIcon: 'fa-table'
+                    });
                     if (!input) return;
+                    q.focus();
                     const parts = input.toLowerCase().split(/[x×,\s]+/).map(n => parseInt(n, 10));
                     const rows = Math.min(20, Math.max(1, parts[0] || 3));
                     const cols = Math.min(10, Math.max(1, parts[1] || 3));
@@ -1187,7 +1308,7 @@ function renderListaArticulos(filtro = '') {
                 cargarMetricasDashboard();
             } catch (err) {
                 console.error('Error eliminando documento:', err);
-                alert('No se pudo eliminar el artículo. Revisa la consola.');
+                await openAlertDialog({ title: 'Error al eliminar', message: 'No se pudo eliminar el artículo. Revisa la consola.', variant: 'error' });
                 btn.disabled = false;
             }
         });
@@ -1619,7 +1740,7 @@ function renderMensajes() {
                 renderMensajes();
             } catch (err) {
                 console.error('Error actualizando estado del mensaje:', err);
-                alert('No se pudo actualizar el estado del mensaje.');
+                await openAlertDialog({ title: 'Error al actualizar', message: 'No se pudo actualizar el estado del mensaje.', variant: 'error' });
                 btn.disabled = false;
             }
         });
@@ -1648,7 +1769,7 @@ function renderMensajes() {
                 renderMensajes();
             } catch (err) {
                 console.error('Error eliminando mensaje:', err);
-                alert('No se pudo eliminar el mensaje.');
+                await openAlertDialog({ title: 'Error al eliminar', message: 'No se pudo eliminar el mensaje.', variant: 'error' });
                 btn.disabled = false;
             }
         });
@@ -1782,7 +1903,7 @@ function renderSuscriptores() {
                 renderSuscriptores();
             } catch (err) {
                 console.error('Error actualizando suscriptor:', err);
-                alert('No se pudo actualizar el estado del suscriptor.');
+                await openAlertDialog({ title: 'Error al actualizar', message: 'No se pudo actualizar el estado del suscriptor.', variant: 'error' });
                 btn.disabled = false;
             }
         });
@@ -1807,7 +1928,7 @@ function renderSuscriptores() {
                 renderSuscriptores();
             } catch (err) {
                 console.error('Error eliminando suscriptor:', err);
-                alert('No se pudo eliminar el suscriptor.');
+                await openAlertDialog({ title: 'Error al eliminar', message: 'No se pudo eliminar el suscriptor.', variant: 'error' });
                 btn.disabled = false;
             }
         });
@@ -1838,7 +1959,7 @@ document.getElementById('btnLoadSuscriptores')?.addEventListener('click', cargar
 
 document.getElementById('btnExportCsv')?.addEventListener('click', () => {
     if (!cachedSubscribers.length) {
-        alert('No hay suscriptores cargados para exportar.');
+        openAlertDialog({ title: 'Sin datos para exportar', message: 'No hay suscriptores cargados para exportar.', variant: 'warning' });
         return;
     }
     const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -2169,7 +2290,7 @@ document.getElementById('btnBackupJson')?.addEventListener('click', async () => 
         URL.revokeObjectURL(url);
     } catch (err) {
         console.error('Error generando backup JSON:', err);
-        alert('No se pudo generar el backup JSON. Revisa la consola.');
+        await openAlertDialog({ title: 'Error de respaldo', message: 'No se pudo generar el backup JSON. Revisa la consola.', variant: 'error' });
     } finally {
         btn.disabled = false;
         btn.innerHTML = origHtml;
@@ -2224,7 +2345,7 @@ document.getElementById('btnSaveConfig')?.addEventListener('click', async () => 
     };
 
     if (payload.uvt < 1000) {
-        alert('Ingresa un valor de UVT válido en pesos colombianos.');
+        await openAlertDialog({ title: 'Valor UVT inválido', message: 'Ingresa un valor de UVT válido en pesos colombianos.', variant: 'warning' });
         return;
     }
 
@@ -2250,7 +2371,7 @@ if (btnEnviarMasivo) {
         const masivoContenido = document.getElementById('masivoContenido').value.trim();
 
         if (!masivoAsunto || !masivoContenido) {
-            alert('Por favor, completa el asunto y el contenido antes de enviar.');
+            await openAlertDialog({ title: 'Campos incompletos', message: 'Por favor, completa el asunto y el contenido antes de enviar.', variant: 'warning' });
             return;
         }
 
@@ -2272,7 +2393,7 @@ if (btnEnviarMasivo) {
             const snapshot = await getDocs(query(collection(db, "suscriptores"), where("active", "==", true)));
             
             if (snapshot.empty) {
-                alert("No hay suscriptores activos en la lista.");
+                await openAlertDialog({ title: 'Lista vacía', message: 'No hay suscriptores activos en la lista.', variant: 'warning' });
                 return;
             }
 
@@ -2309,7 +2430,12 @@ if (btnEnviarMasivo) {
             }
 
             console.log(`¡Éxito! Se encolaron ${enviados} correos para envío.`);
-            alert(`✅ Noticia enviada y encolada para ${enviados} suscriptores.`);
+            await openAlertDialog({
+                title: 'Boletín enviado',
+                message: `Noticia enviada y encolada correctamente para ${enviados} ${enviados === 1 ? 'suscriptor' : 'suscriptores'}.`,
+                variant: 'success',
+                buttonText: 'Aceptar'
+            });
             
             // Limpiar formulario
             document.getElementById('masivoAsunto').value = '';
@@ -2317,7 +2443,7 @@ if (btnEnviarMasivo) {
 
         } catch (error) {
             console.error("Error enviando correos masivos: ", error);
-            alert("Error al intentar enviar el correo. Revisa la consola.");
+            await openAlertDialog({ title: 'Error al enviar', message: 'Error al intentar enviar el correo. Revisa la consola.', variant: 'error' });
         } finally {
             btnEnviarMasivo.disabled = false;
             btnEnviarMasivo.innerHTML = '<i class="fa-solid fa-bolt"></i> Enviar Masivo Ahora';
@@ -2393,7 +2519,7 @@ document.getElementById('btnActualizarPlantilla')?.addEventListener('click', asy
     const masivoAsunto = document.getElementById('masivoAsunto').value.trim();
     const masivoContenido = document.getElementById('masivoContenido').value.trim();
     if (!masivoAsunto || !masivoContenido) {
-        alert('Completa el Asunto y el Contenido para actualizar la plantilla.');
+        await openAlertDialog({ title: 'Campos incompletos', message: 'Completa el Asunto y el Contenido para actualizar la plantilla.', variant: 'warning' });
         return;
     }
 
@@ -2408,10 +2534,10 @@ document.getElementById('btnActualizarPlantilla')?.addEventListener('click', asy
         await cargarPlantillas();
         if (selector) selector.value = selectedId;
         updateTemplateActionButtons();
-        alert('✅ Plantilla actualizada correctamente.');
+        await openAlertDialog({ title: 'Plantilla actualizada', message: 'Los cambios de la plantilla se guardaron correctamente.', variant: 'success', buttonText: 'Aceptar' });
     } catch (err) {
         console.error('Error actualizando plantilla:', err);
-        alert('No se pudo actualizar la plantilla.');
+        await openAlertDialog({ title: 'Error al actualizar', message: 'No se pudo actualizar la plantilla.', variant: 'error' });
     } finally {
         btn.disabled = false;
     }
@@ -2443,7 +2569,7 @@ document.getElementById('btnEliminarPlantilla')?.addEventListener('click', async
         updateTemplateActionButtons();
     } catch (err) {
         console.error('Error eliminando plantilla:', err);
-        alert('No se pudo eliminar la plantilla.');
+        await openAlertDialog({ title: 'Error al eliminar', message: 'No se pudo eliminar la plantilla.', variant: 'error' });
     } finally {
         btn.disabled = false;
     }
@@ -2461,7 +2587,7 @@ document.getElementById('btnGuardarPlantilla')?.addEventListener('click', () => 
     const masivoContenido = document.getElementById('masivoContenido').value.trim();
     
     if (!masivoAsunto || !masivoContenido) {
-        alert("Por favor, llena el Asunto y el Contenido antes de guardarlo como plantilla.");
+        openAlertDialog({ title: 'Campos incompletos', message: 'Por favor, llena el Asunto y el Contenido antes de guardarlo como plantilla.', variant: 'warning' });
         return;
     }
     
@@ -2481,7 +2607,7 @@ if (btnConfirmarSaveTemplate) {
     btnConfirmarSaveTemplate.addEventListener('click', async () => {
         const nombrePlantilla = nombrePlantillaInput.value.trim();
         if (!nombrePlantilla) {
-            alert('Debes ingresar un nombre para la plantilla.');
+            await openAlertDialog({ title: 'Nombre requerido', message: 'Debes ingresar un nombre para la plantilla.', variant: 'warning' });
             return;
         }
 
@@ -2502,12 +2628,12 @@ if (btnConfirmarSaveTemplate) {
                 creado_en: serverTimestamp()
             });
             
-            alert("Plantilla guardada exitosamente.");
+            await openAlertDialog({ title: 'Plantilla guardada', message: 'La plantilla se guardó exitosamente y ya está disponible en tu lista.', variant: 'success', buttonText: 'Aceptar' });
             cargarPlantillas(); // Recargar el dropdown
             
         } catch (err) {
             console.error("Error al guardar la plantilla:", err);
-            alert("Ocurrió un error al guardar la plantilla.");
+            await openAlertDialog({ title: 'Error al guardar', message: 'Ocurrió un error al guardar la plantilla.', variant: 'error' });
         } finally {
             btnGuardar.disabled = false;
             btnGuardar.innerHTML = '<i class="fa-solid fa-save"></i> Guardar Plantilla';
@@ -2526,7 +2652,7 @@ if (btnPrevisualizar) {
         const masivoContenido = document.getElementById('masivoContenido').value.trim();
         
         if (!masivoContenido) {
-            alert('El contenido está vacío. Escribe algo para previsualizar.');
+            openAlertDialog({ title: 'Contenido vacío', message: 'El contenido está vacío. Escribe algo para previsualizar.', variant: 'warning' });
             return;
         }
 
